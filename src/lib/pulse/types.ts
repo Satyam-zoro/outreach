@@ -98,14 +98,7 @@ export interface Lead {
   platform?: string | undefined;
 }
 
-export type ActivityKind =
-  | "message"
-  | "reply"
-  | "follow-up"
-  | "call"
-  | "note"
-  | "status"
-  | "deal";
+export type ActivityKind = "message" | "reply" | "follow-up" | "call" | "note" | "status" | "deal";
 
 export interface ActivityEvent {
   id: string;

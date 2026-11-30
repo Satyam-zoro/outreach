@@ -15,7 +15,13 @@ import { getLeads } from "@/lib/pulse/data";
 import { navGroups } from "@/components/pulse/nav";
 import { useFilters } from "@/lib/pulse/filters";
 
-export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function CommandPalette({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const navigate = useNavigate();
   const { setPreset } = useFilters();
   const [leads] = useState(() => getLeads().slice(0, 60));

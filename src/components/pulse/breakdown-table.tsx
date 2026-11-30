@@ -4,7 +4,10 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { money, number, pct, type BreakdownRow } from "@/lib/pulse/analytics";
 import { cn } from "@/lib/utils";
 
-type SortKey = keyof Pick<BreakdownRow, "sent" | "replies" | "replyRate" | "positive" | "calls" | "clients" | "revenue" | "roi">;
+type SortKey = keyof Pick<
+  BreakdownRow,
+  "sent" | "replies" | "replyRate" | "positive" | "calls" | "clients" | "revenue" | "roi"
+>;
 
 const columns: { key: SortKey; label: string; format: (row: BreakdownRow) => string }[] = [
   { key: "sent", label: "Sent", format: (r) => number(r.sent) },
@@ -27,10 +30,23 @@ export function BreakdownTable({
   showRoi?: boolean;
   rank?: boolean;
 }) {
-  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "revenue", dir: "desc" });
+  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({
+    key: "revenue",
+    dir: "desc",
+  });
 
   const cols = useMemo(
-    () => (showRoi ? [...columns, { key: "roi" as SortKey, label: "ROI", format: (r: BreakdownRow) => pct(r.roi ?? 0, 0) }] : columns),
+    () =>
+      showRoi
+        ? [
+            ...columns,
+            {
+              key: "roi" as SortKey,
+              label: "ROI",
+              format: (r: BreakdownRow) => pct(r.roi ?? 0, 0),
+            },
+          ]
+        : columns,
     [showRoi],
   );
 
@@ -62,7 +78,10 @@ export function BreakdownTable({
                   <button
                     type="button"
                     onClick={() =>
-                      setSort((s) => ({ key: c.key, dir: s.key === c.key && s.dir === "desc" ? "asc" : "desc" }))
+                      setSort((s) => ({
+                        key: c.key,
+                        dir: s.key === c.key && s.dir === "desc" ? "asc" : "desc",
+                      }))
                     }
                     className={cn(
                       "inline-flex items-center gap-1 transition-colors hover:text-foreground",
@@ -87,21 +106,31 @@ export function BreakdownTable({
         <tbody>
           {sorted.length === 0 ? (
             <tr>
-              <td colSpan={cols.length + 1} className="py-8 text-center text-xs text-muted-foreground">
+              <td
+                colSpan={cols.length + 1}
+                className="py-8 text-center text-xs text-muted-foreground"
+              >
                 No outreach activity or closed deals recorded yet for this period.
               </td>
             </tr>
           ) : (
             sorted.map((row, i) => (
-              <tr key={row.id} className="group border-b border-border/70 transition-colors last:border-0 hover:bg-elevated">
+              <tr
+                key={row.id}
+                className="group border-b border-border/70 transition-colors last:border-0 hover:bg-elevated"
+              >
                 <th scope="row" className="py-3 pr-4 text-left font-normal">
                   <span className="flex items-center gap-3">
                     {rank ? (
-                      <span className="num w-6 text-xs text-muted-foreground">{(i + 1).toString().padStart(2, "0")}</span>
+                      <span className="num w-6 text-xs text-muted-foreground">
+                        {(i + 1).toString().padStart(2, "0")}
+                      </span>
                     ) : null}
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium">{row.label}</span>
-                      {row.sublabel ? <span className="block text-xs text-muted-foreground">{row.sublabel}</span> : null}
+                      {row.sublabel ? (
+                        <span className="block text-xs text-muted-foreground">{row.sublabel}</span>
+                      ) : null}
                     </span>
                   </span>
                 </th>

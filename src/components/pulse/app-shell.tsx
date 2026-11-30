@@ -27,7 +27,11 @@ import { cn } from "@/lib/utils";
 
 function Wordmark() {
   return (
-    <Link to="/dashboard" className="flex items-center gap-2.5 px-1 py-1" aria-label="PULSE overview">
+    <Link
+      to="/dashboard"
+      className="flex items-center gap-2.5 px-1 py-1"
+      aria-label="PULSE overview"
+    >
       <span className="grid size-7 place-items-center rounded-md bg-primary text-primary-foreground">
         <Activity className="size-4" aria-hidden />
       </span>
@@ -72,7 +76,10 @@ function SidebarNav({ pathname, onNavigate }: { pathname: string; onNavigate: ()
                   aria-hidden
                 />
                 {active ? (
-                  <span className="absolute inset-y-0 left-0 w-[3px] rounded-r bg-primary animate-nav-indicator" aria-hidden />
+                  <span
+                    className="absolute inset-y-0 left-0 w-[3px] rounded-r bg-primary animate-nav-indicator"
+                    aria-hidden
+                  />
                 ) : null}
               </Link>
             );
@@ -139,7 +146,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           "fixed inset-y-0 left-0 z-40 lg:static",
           open
             ? "w-[232px] opacity-100 border-r border-sidebar-border"
-            : "w-0 opacity-0 border-r-0 pointer-events-none"
+            : "w-0 opacity-0 border-r-0 pointer-events-none",
         )}
       >
         <div className="w-[232px] h-full flex flex-col shrink-0">
@@ -175,13 +182,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="border-t border-sidebar-border p-3 shrink-0">
             <button
               type="button"
-              onClick={() => setWorkspace((w) => workspaces[(workspaces.indexOf(w) + 1) % workspaces.length]!)}
+              onClick={() =>
+                setWorkspace((w) => workspaces[(workspaces.indexOf(w) + 1) % workspaces.length]!)
+              }
               className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition-colors hover:bg-sidebar-active"
             >
               <WorkspaceLogo size="sm" editable={false} className="shrink-0" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-medium">{workspace.name}</span>
-                <span className="block text-[11px] text-sidebar-muted">{workspace.plan} workspace</span>
+                <span className="block text-[11px] text-sidebar-muted">
+                  {workspace.plan} workspace
+                </span>
               </span>
               <ChevronRight className="size-3.5 shrink-0 text-sidebar-muted" aria-hidden />
             </button>
@@ -221,22 +232,52 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <CommandIcon className="size-2.5" aria-hidden />K
                 </kbd>
               </Button>
-              <Button variant="ghost" size="icon" aria-label="Notifications" className="relative text-muted-foreground">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Notifications"
+                className="relative text-muted-foreground"
+              >
                 <Bell className="size-4" aria-hidden />
-                <span className="absolute top-2 right-2 size-1.5 rounded-full bg-primary" aria-hidden />
+                <span
+                  className="absolute top-2 right-2 size-1.5 rounded-full bg-primary"
+                  aria-hidden
+                />
               </Button>
-              <Button variant="ghost" size="icon" asChild aria-label="Help" className="text-muted-foreground">
+              <Button
+                variant="ghost"
+                size="icon"
+                asChild
+                aria-label="Help"
+                className="text-muted-foreground"
+              >
                 <Link to="/integrations">
                   <CircleHelp className="size-4" aria-hidden />
                 </Link>
               </Button>
-              <Button variant="ghost" size="icon" asChild aria-label="Settings" className="hidden text-muted-foreground sm:inline-flex">
+              <Button
+                variant="ghost"
+                size="icon"
+                asChild
+                aria-label="Settings"
+                className="hidden text-muted-foreground sm:inline-flex"
+              >
                 <Link to="/settings">
                   <Settings className="size-4" aria-hidden />
                 </Link>
               </Button>
-              <Button variant="ghost" size="icon" aria-label="Toggle theme" onClick={toggle} className="text-muted-foreground">
-                {theme === "dark" ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Toggle theme"
+                onClick={toggle}
+                className="text-muted-foreground"
+              >
+                {theme === "dark" ? (
+                  <Sun className="size-4" aria-hidden />
+                ) : (
+                  <Moon className="size-4" aria-hidden />
+                )}
               </Button>
               <span className="grid size-7 place-items-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
                 {currentUser.initials}
@@ -249,7 +290,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main id="main" className="flex-1 mx-auto w-full max-w-[1680px] px-4 pt-6 pb-24 sm:px-6 lg:pb-10">
+        <main
+          id="main"
+          className="flex-1 mx-auto w-full max-w-[1680px] px-4 pt-6 pb-24 sm:px-6 lg:pb-10"
+        >
           {children}
         </main>
       </div>

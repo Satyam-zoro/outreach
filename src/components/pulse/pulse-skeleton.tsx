@@ -40,15 +40,12 @@ export function PulseLoadingDataScreen() {
  * dimensions and layout of the PULSE dashboard to ensure 0 layout shift.
  */
 
-export function Skeleton({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
         "rounded-md bg-muted/40 animate-pulse transition-colors duration-150",
-        className
+        className,
       )}
       {...props}
     />
@@ -151,7 +148,10 @@ export function ChannelMixCardSkeleton() {
       </div>
       <div className="flex items-center gap-4 py-2">
         {/* Donut ring placeholder */}
-        <div className="size-28 shrink-0 rounded-full border-8 border-muted/30 border-t-primary/40 border-r-chart-2/40 animate-spin" style={{ animationDuration: "3s" }} />
+        <div
+          className="size-28 shrink-0 rounded-full border-8 border-muted/30 border-t-primary/40 border-r-chart-2/40 animate-spin"
+          style={{ animationDuration: "3s" }}
+        />
         {/* Legend */}
         <div className="flex-1 space-y-2.5">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -184,7 +184,10 @@ export function SecondarySectionSkeleton() {
         </div>
         <div className="space-y-3 py-1 flex-1">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="rounded-lg border border-border/60 bg-elevated/30 p-3 space-y-2">
+            <div
+              key={i}
+              className="rounded-lg border border-border/60 bg-elevated/30 p-3 space-y-2"
+            >
               <div className="flex items-center justify-between">
                 <Skeleton className="h-3.5 w-24 bg-muted/50" />
                 <Skeleton className="h-3 w-12 bg-muted/30" />

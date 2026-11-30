@@ -22,7 +22,9 @@ export default async function handler(request: Request) {
 
     const targetUrl = `https://api.notion.com/v1${cleanPath}`;
 
-    const authHeader = request.headers.get("authorization") || (process.env.NOTION_TOKEN ? `Bearer ${process.env.NOTION_TOKEN}` : "");
+    const authHeader =
+      request.headers.get("authorization") ||
+      (process.env.NOTION_TOKEN ? `Bearer ${process.env.NOTION_TOKEN}` : "");
     const notionVersion = request.headers.get("notion-version") || "2022-06-28";
 
     const forwardHeaders: Record<string, string> = {

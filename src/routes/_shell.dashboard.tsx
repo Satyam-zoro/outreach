@@ -49,7 +49,10 @@ export const Route = createFileRoute("/_shell/dashboard")({
           "Executive overview of outreach volume, replies, conversion rates and revenue across every channel, campaign and team member.",
       },
       { property: "og:title", content: "Overview — PULSE Outreach Intelligence" },
-      { property: "og:description", content: "Track outreach volume, reply quality, conversion and revenue in one view." },
+      {
+        property: "og:description",
+        content: "Track outreach volume, reply quality, conversion and revenue in one view.",
+      },
     ],
   }),
   component: OverviewPage,
@@ -107,9 +110,12 @@ function OverviewPage() {
             <LineChart className="size-6" />
           </div>
           <div className="space-y-1.5">
-            <h3 className="text-lg font-semibold tracking-tight">Unable to load your outreach data</h3>
+            <h3 className="text-lg font-semibold tracking-tight">
+              Unable to load your outreach data
+            </h3>
             <p className="text-sm text-muted-foreground">
-              Something went wrong while loading the dashboard. Please check your connection and try again.
+              Something went wrong while loading the dashboard. Please check your connection and try
+              again.
             </p>
           </div>
           <Button onClick={retry} variant="outline" className="mt-2 gap-2">
@@ -140,7 +146,9 @@ function OverviewPage() {
       value: hover ? hover.sent : sent,
       delta: delta(sent, prevSent),
       emphasis: "primary" as const,
-      hint: hover ? "Following the chart cursor" : `${formatRange(filters.range)} · vs previous period`,
+      hint: hover
+        ? "Following the chart cursor"
+        : `${formatRange(filters.range)} · vs previous period`,
     },
     {
       label: "Replies",
@@ -235,8 +243,6 @@ function OverviewPage() {
         </div>
       ) : (
         <div className="space-y-6">
-
-
           {/* KPI row — horizontally scrollable on mobile */}
           <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:overflow-visible sm:px-0">
             <div className="grid min-w-[720px] grid-cols-2 gap-3 sm:min-w-0 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7">
@@ -260,14 +266,20 @@ function OverviewPage() {
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
             <Reveal>
-              <Panel title="Outreach Funnel" description="Every stage, with conversion and drop-off against the previous period.">
+              <Panel
+                title="Outreach Funnel"
+                description="Every stage, with conversion and drop-off against the previous period."
+              >
                 <ConversionFunnel stages={funnel} />
               </Panel>
             </Reveal>
 
             <div className="space-y-4">
               <Reveal delay={60}>
-                <Panel title="Where does outreach break down?" description="Stage-by-stage conversion versus the previous period.">
+                <Panel
+                  title="Where does outreach break down?"
+                  description="Stage-by-stage conversion versus the previous period."
+                >
                   <ul className="space-y-3">
                     {stages.map((stage) => {
                       const change = delta(stage.value, stage.previous);
@@ -275,7 +287,13 @@ function OverviewPage() {
                       return (
                         <li key={stage.id} className="space-y-1.5">
                           <div className="flex items-baseline justify-between gap-3 text-sm">
-                            <span className={isWeak ? "font-medium text-warning" : "text-muted-foreground"}>{stage.label}</span>
+                            <span
+                              className={
+                                isWeak ? "font-medium text-warning" : "text-muted-foreground"
+                              }
+                            >
+                              {stage.label}
+                            </span>
                             <span className="num font-medium">{pct(stage.value)}</span>
                           </div>
                           <div className="h-1 overflow-hidden rounded-full bg-muted">
@@ -295,11 +313,14 @@ function OverviewPage() {
                     })}
                   </ul>
                   <div className="mt-5 rounded-lg border border-warning/25 bg-warning/8 p-4">
-                    <p className="text-[11px] font-medium tracking-[0.12em] text-warning uppercase">Biggest opportunity</p>
+                    <p className="text-[11px] font-medium tracking-[0.12em] text-warning uppercase">
+                      Biggest opportunity
+                    </p>
                     <p className="mt-1.5 text-sm font-medium">{weakest.label}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Conversion is {pct(weakest.value)}, {weakest.change < 0 ? "down" : "up"} {pct(Math.abs(weakest.change))} versus
-                      the previous period. Fixing this stage compounds through every downstream metric.
+                      Conversion is {pct(weakest.value)}, {weakest.change < 0 ? "down" : "up"}{" "}
+                      {pct(Math.abs(weakest.change))} versus the previous period. Fixing this stage
+                      compounds through every downstream metric.
                     </p>
                   </div>
                 </Panel>
@@ -309,7 +330,10 @@ function OverviewPage() {
 
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
             <Reveal>
-              <Panel title="Channel performance" description="Sortable comparison across every outreach surface.">
+              <Panel
+                title="Channel performance"
+                description="Sortable comparison across every outreach surface."
+              >
                 <BreakdownTable rows={channels} labelHeader="Channel" />
               </Panel>
             </Reveal>
@@ -328,15 +352,21 @@ function OverviewPage() {
               <InsightPanel insights={insights} />
             </Reveal>
             <Reveal delay={60}>
-              <Panel title="Outreach heatmap" description="Volume and response quality by weekday and hour.">
+              <Panel
+                title="Outreach heatmap"
+                description="Volume and response quality by weekday and hour."
+              >
                 <ActivityHeatmap />
               </Panel>
             </Reveal>
           </div>
 
           <p className="text-[11px] text-muted-foreground">
-            Comparison baseline: {prevFacts.length > 0 ? formatRange({ from: filters.range.from, to: filters.range.to }) : "no prior data"} ·
-            {" "}All metrics derive from the shared analytics engine.
+            Comparison baseline:{" "}
+            {prevFacts.length > 0
+              ? formatRange({ from: filters.range.from, to: filters.range.to })
+              : "no prior data"}{" "}
+            · All metrics derive from the shared analytics engine.
           </p>
         </div>
       )}

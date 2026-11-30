@@ -14,8 +14,12 @@ export function InsightPanel({ insights }: { insights: Insight[] }) {
             <Sparkles className="size-3.5 text-insight" aria-hidden />
           </span>
           <div>
-            <h2 className="text-sm font-semibold tracking-[0.14em] uppercase">Pulse Intelligence</h2>
-            <p className="text-xs text-muted-foreground">Generated from the selected period only.</p>
+            <h2 className="text-sm font-semibold tracking-[0.14em] uppercase">
+              Pulse Intelligence
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Generated from the selected period only.
+            </p>
           </div>
         </div>
       </header>
@@ -67,7 +71,8 @@ export function BestTimeCard() {
         </div>
       </dl>
       <p className="text-xs leading-relaxed text-muted-foreground">
-        Your reply rate is {pct(best.liftVsAverage, 0)} higher during this window than across all other hours.
+        Your reply rate is {pct(best.liftVsAverage, 0)} higher during this window than across all
+        other hours.
       </p>
     </article>
   );
@@ -89,7 +94,9 @@ export function LiveActivityFeed() {
           <li key={e.id} className="flex items-center gap-3 px-5 py-2.5 text-xs">
             <Dot tone={e.tone} />
             <span className="min-w-0 flex-1 truncate text-muted-foreground">{e.text}</span>
-            <span className="num shrink-0 text-[11px] text-muted-foreground/70">{e.minutesAgo}m</span>
+            <span className="num shrink-0 text-[11px] text-muted-foreground/70">
+              {e.minutesAgo}m
+            </span>
           </li>
         ))}
       </ul>

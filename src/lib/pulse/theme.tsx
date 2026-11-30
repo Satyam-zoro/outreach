@@ -8,6 +8,8 @@ function apply(theme: Theme) {
   const root = document.documentElement;
   root.classList.toggle("light", theme === "light");
   root.classList.toggle("dark", theme === "dark");
+  root.style.colorScheme = theme;
+  root.style.backgroundColor = theme === "light" ? "#f8fafc" : "#0b0f17";
 }
 
 export function useTheme() {

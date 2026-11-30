@@ -62,14 +62,16 @@ export default {
           });
         }
 
-        const notionPath = url.pathname.replace(/^\/api\/notion/, "") + url.search;
-        const targetUrl = `https://api.notion.com/v1${notionPath.startsWith("/") ? notionPath : `/${notionPath}`}`;
+        const queryPath = url.searchParams.get("path");
+        const path = queryPath || url.pathname.replace(/^\/api\/notion/, "") || "";
+        const cleanPath = path.startsWith("/") ? path : `/${path}`;
+        const targetUrl = `https://api.notion.com/v1${cleanPath}`;
 
         const authHeader = request.headers.get("authorization") || "";
         const notionVersion = request.headers.get("notion-version") || "2022-06-28";
 
         const forwardHeaders: Record<string, string> = {
-          "Authorization": authHeader,
+          Authorization: authHeader,
           "Notion-Version": notionVersion,
           "Content-Type": "application/json",
         };

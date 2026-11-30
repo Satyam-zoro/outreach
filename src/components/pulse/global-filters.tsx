@@ -47,7 +47,14 @@ function computeDynamicOptions() {
   const allRows = [...shortRows, ...longRows];
 
   const channelsSet = new Set<string>();
-  const stagesSet = new Set<string>(["Not contacted", "DM sent", "Replied", "In talks", "Closed", "Passed"]);
+  const stagesSet = new Set<string>([
+    "Not contacted",
+    "DM sent",
+    "Replied",
+    "In talks",
+    "Closed",
+    "Passed",
+  ]);
   const nichesSet = new Set<string>();
   const ownersSet = new Set<string>(["Satyam"]);
 
@@ -104,14 +111,17 @@ export function DateRangeControl() {
         </div>
         <Separator className="my-2" />
         <div className="grid gap-2 px-1 pb-1">
-          <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Custom range</span>
+          <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+            Custom range
+          </span>
           <div className="flex items-center gap-2">
             <input
               type="date"
               aria-label="Start date"
               value={filters.range.from.toISOString().slice(0, 10)}
               onChange={(e) =>
-                e.target.value && setRange({ from: new Date(`${e.target.value}T00:00:00Z`), to: filters.range.to })
+                e.target.value &&
+                setRange({ from: new Date(`${e.target.value}T00:00:00Z`), to: filters.range.to })
               }
               className="w-full rounded-md border border-input bg-background px-2 py-1 text-xs num"
             />
@@ -120,7 +130,8 @@ export function DateRangeControl() {
               aria-label="End date"
               value={filters.range.to.toISOString().slice(0, 10)}
               onChange={(e) =>
-                e.target.value && setRange({ from: filters.range.from, to: new Date(`${e.target.value}T00:00:00Z`) })
+                e.target.value &&
+                setRange({ from: filters.range.from, to: new Date(`${e.target.value}T00:00:00Z`) })
               }
               className="w-full rounded-md border border-input bg-background px-2 py-1 text-xs num"
             />
@@ -144,7 +155,9 @@ function FilterSection<T extends string>({
 }) {
   return (
     <div className="grid gap-1.5">
-      <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{title}</span>
+      <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+        {title}
+      </span>
       <div className="flex flex-wrap gap-1.5">
         {options.map((o) => {
           const active = selected.includes(o.value);
@@ -221,7 +234,10 @@ export function FilterControl() {
 
         <FilterSection
           title="Owner"
-          options={options.owners.map((m) => ({ value: `u_${m.toLowerCase().replace(/\s+/g, "_")}`, label: m }))}
+          options={options.owners.map((m) => ({
+            value: `u_${m.toLowerCase().replace(/\s+/g, "_")}`,
+            label: m,
+          }))}
           selected={filters.memberIds}
           onToggle={(v) => toggle("memberIds", v)}
         />
@@ -245,7 +261,11 @@ export function GranularityToggle() {
     { id: "month", label: "Monthly" },
   ];
   return (
-    <div className="inline-flex rounded-md border border-border bg-surface p-0.5" role="group" aria-label="Granularity">
+    <div
+      className="inline-flex rounded-md border border-border bg-surface p-0.5"
+      role="group"
+      aria-label="Granularity"
+    >
       {options.map((o) => (
         <button
           key={o.id}
@@ -254,7 +274,9 @@ export function GranularityToggle() {
           aria-pressed={granularity === o.id}
           className={cn(
             "rounded px-2.5 py-1 text-xs transition-colors",
-            granularity === o.id ? "bg-elevated text-foreground" : "text-muted-foreground hover:text-foreground",
+            granularity === o.id
+              ? "bg-elevated text-foreground"
+              : "text-muted-foreground hover:text-foreground",
           )}
         >
           {o.label}

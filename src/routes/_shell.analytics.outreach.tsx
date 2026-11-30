@@ -24,10 +24,14 @@ export const Route = createFileRoute("/_shell/analytics/outreach")({
       { title: "Outreach Analytics — PULSE" },
       {
         name: "description",
-        content: "Outreach volume by day, channel and lead source, with the best hours to send based on historical reply data.",
+        content:
+          "Outreach volume by day, channel and lead source, with the best hours to send based on historical reply data.",
       },
       { property: "og:title", content: "Outreach Analytics — PULSE" },
-      { property: "og:description", content: "Volume, channel mix and timing intelligence for your outreach engine." },
+      {
+        property: "og:description",
+        content: "Volume, channel mix and timing intelligence for your outreach engine.",
+      },
     ],
   }),
   component: OutreachAnalytics,
@@ -52,8 +56,16 @@ function OutreachAnalytics() {
           delta={delta(getTotalOutreach(totals), getTotalOutreach(previousTotals))}
           emphasis="primary"
         />
-        <KpiCard label="DMs sent" value={totals.dms} delta={delta(totals.dms, previousTotals.dms)} />
-        <KpiCard label="Emails sent" value={totals.emails} delta={delta(totals.emails, previousTotals.emails)} />
+        <KpiCard
+          label="DMs sent"
+          value={totals.dms}
+          delta={delta(totals.dms, previousTotals.dms)}
+        />
+        <KpiCard
+          label="Emails sent"
+          value={totals.emails}
+          delta={delta(totals.emails, previousTotals.emails)}
+        />
         <KpiCard
           label="Follow-ups sent"
           value={totals.followUps}
@@ -63,7 +75,11 @@ function OutreachAnalytics() {
       </div>
 
       <Reveal>
-        <Panel title="Volume over time" description="Messages sent against replies and positive replies." bodyClassName="space-y-4">
+        <Panel
+          title="Volume over time"
+          description="Messages sent against replies and positive replies."
+          bodyClassName="space-y-4"
+        >
           <ChartLegend />
           <ActivityChart data={series} height={300} />
         </Panel>
@@ -81,7 +97,10 @@ function OutreachAnalytics() {
       </div>
 
       <Reveal>
-        <Panel title="Lead source performance" description="Which acquisition sources produce responsive prospects.">
+        <Panel
+          title="Lead source performance"
+          description="Which acquisition sources produce responsive prospects."
+        >
           <BreakdownTable rows={getSourcePerformance(facts)} labelHeader="Lead source" />
         </Panel>
       </Reveal>

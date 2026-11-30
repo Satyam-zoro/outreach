@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, Check, Search, Users } from "lucide-react";
 import { z } from "zod";
@@ -10,7 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { EmptyState } from "@/components/pulse/empty-state";
 import { LeadPanel } from "@/components/pulse/lead-panel";
 import { Chip, PageIntro, Panel } from "@/components/pulse/primitives";
-import { campaignById, getLeads, memberById, statusTone } from "@/lib/pulse/data";
+import { campaignById, getLeads, memberById, setCustomLeads, statusTone } from "@/lib/pulse/data";
 import { money, number } from "@/lib/pulse/analytics";
 import { useFilters } from "@/lib/pulse/filters";
 import { LEAD_STATUSES, type Lead, type LeadStatus } from "@/lib/pulse/types";
@@ -25,10 +25,14 @@ export const Route = createFileRoute("/_shell/leads")({
       { title: "Leads — PULSE" },
       {
         name: "description",
-        content: "A searchable, filterable lead database with status pipeline, owners, campaigns and full activity timelines.",
+        content:
+          "A searchable, filterable lead database with status pipeline, owners, campaigns and full activity timelines.",
       },
       { property: "og:title", content: "Leads — PULSE" },
-      { property: "og:description", content: "Every prospect, every touch, every reply in one keyboard-driven table." },
+      {
+        property: "og:description",
+        content: "Every prospect, every touch, every reply in one keyboard-driven table.",
+      },
     ],
   }),
   component: LeadsPage,
@@ -61,33 +65,60 @@ function LeadsPage() {
   const navigate = useNavigate({ from: Route.fullPath });
   const { filters, toggle } = useFilters();
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "lastContact", dir: "desc" });
+  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({
+    key: "lastContact",
+    dir: "desc",
+  });
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
   const [view, setView] = useState("all");
   const [visible, setVisible] = useState<string[]>(ALL_COLUMNS.map((c) => c.key));
+  const [version, setVersion] = useState(0);
 
-  const activeView = savedViews.find((v) => v.id === view)!;
+  useEffect(() => {
+    const handleUpdate = () => {
+      setCustomLeads([]);
+      setVersion((v) => v + 1);
+    };
+    window.addEventListener("pulse-notion-synced", handleUpdate);
+    window.addEventListener("pulse-local-data-changed", handleUpdate);
+    return () => {
+      window.removeEventListener("pulse-notion-synced", handleUpdate);
+      window.removeEventListener("pulse-local-data-changed", handleUpdate);
+    };
+  }, []);
+
+  const activeView = savedViews.find((v) => v.id === view) ?? savedViews[0]!;
 
   const rows = useMemo(() => {
+    void version;
     const q = query.trim().toLowerCase();
     let list = getLeads().filter((l) => {
       const matchesQuery =
         !q || `${l.name} ${l.company} ${l.email} ${l.handle}`.toLowerCase().includes(q);
-      const matchesView = activeView.statuses.length === 0 || activeView.statuses.includes(l.status);
+      const matchesView =
+        activeView.statuses.length === 0 || activeView.statuses.includes(l.status);
       const matchesStatus = filters.statuses.length === 0 || filters.statuses.includes(l.status);
       const matchesChannel = filters.channels.length === 0 || filters.channels.includes(l.channel);
-      const matchesCampaign = filters.campaignIds.length === 0 || filters.campaignIds.includes(l.campaignId);
+      const matchesCampaign =
+        filters.campaignIds.length === 0 || filters.campaignIds.includes(l.campaignId);
       const matchesOwner = filters.memberIds.length === 0 || filters.memberIds.includes(l.ownerId);
-      return matchesQuery && matchesView && matchesStatus && matchesChannel && matchesCampaign && matchesOwner;
+      return (
+        matchesQuery &&
+        matchesView &&
+        matchesStatus &&
+        matchesChannel &&
+        matchesCampaign &&
+        matchesOwner
+      );
     });
     list = [...list].sort((a, b) => {
       const dir = sort.dir === "asc" ? 1 : -1;
       if (sort.key === "value") return (a.value - b.value) * dir;
-      return String(a[sort.key]).localeCompare(String(b[sort.key])) * dir;
+      return String(a[sort.key] ?? "").localeCompare(String(b[sort.key] ?? "")) * dir;
     });
     return list;
-  }, [query, sort, filters, activeView]);
+  }, [query, sort, filters, activeView, version]);
 
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const current = rows.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
@@ -101,12 +132,21 @@ function LeadsPage() {
   const headerButton = (key: SortKey, label: string) => (
     <button
       type="button"
-      onClick={() => setSort((s) => ({ key, dir: s.key === key && s.dir === "desc" ? "asc" : "desc" }))}
-      className={cn("inline-flex items-center gap-1 hover:text-foreground", sort.key === key && "text-foreground")}
+      onClick={() =>
+        setSort((s) => ({ key, dir: s.key === key && s.dir === "desc" ? "asc" : "desc" }))
+      }
+      className={cn(
+        "inline-flex items-center gap-1 hover:text-foreground",
+        sort.key === key && "text-foreground",
+      )}
     >
       {label}
       {sort.key === key ? (
-        sort.dir === "desc" ? <ArrowDown className="size-3" aria-hidden /> : <ArrowUp className="size-3" aria-hidden />
+        sort.dir === "desc" ? (
+          <ArrowDown className="size-3" aria-hidden />
+        ) : (
+          <ArrowUp className="size-3" aria-hidden />
+        )
       ) : null}
     </button>
   );
@@ -126,11 +166,16 @@ function LeadsPage() {
               </PopoverTrigger>
               <PopoverContent align="end" className="w-52 space-y-1.5">
                 {ALL_COLUMNS.map((c) => (
-                  <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-sm hover:bg-accent">
+                  <label
+                    key={c.key}
+                    className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-sm hover:bg-accent"
+                  >
                     <Checkbox
                       checked={show(c.key)}
                       onCheckedChange={() =>
-                        setVisible((v) => (v.includes(c.key) ? v.filter((k) => k !== c.key) : [...v, c.key]))
+                        setVisible((v) =>
+                          v.includes(c.key) ? v.filter((k) => k !== c.key) : [...v, c.key],
+                        )
                       }
                     />
                     {c.label}
@@ -138,7 +183,9 @@ function LeadsPage() {
                 ))}
               </PopoverContent>
             </Popover>
-            <Button size="sm" className="text-xs">Add lead</Button>
+            <Button size="sm" className="text-xs">
+              Add lead
+            </Button>
           </div>
         }
       />
@@ -163,7 +210,10 @@ function LeadsPage() {
           </button>
         ))}
         <div className="relative ml-auto w-full sm:w-72">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Search
+            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
           <Input
             value={query}
             onChange={(e) => {
@@ -202,10 +252,20 @@ function LeadsPage() {
       {selected.length > 0 ? (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/25 bg-primary-soft px-4 py-2.5 text-xs">
           <span className="num font-medium">{selected.length} selected</span>
-          <Button size="sm" variant="outline" className="h-7 border-border bg-surface text-xs">Change status</Button>
-          <Button size="sm" variant="outline" className="h-7 border-border bg-surface text-xs">Assign owner</Button>
-          <Button size="sm" variant="outline" className="h-7 border-border bg-surface text-xs">Add to campaign</Button>
-          <button type="button" className="ml-auto text-muted-foreground hover:text-foreground" onClick={() => setSelected([])}>
+          <Button size="sm" variant="outline" className="h-7 border-border bg-surface text-xs">
+            Change status
+          </Button>
+          <Button size="sm" variant="outline" className="h-7 border-border bg-surface text-xs">
+            Assign owner
+          </Button>
+          <Button size="sm" variant="outline" className="h-7 border-border bg-surface text-xs">
+            Add to campaign
+          </Button>
+          <button
+            type="button"
+            className="ml-auto text-muted-foreground hover:text-foreground"
+            onClick={() => setSelected([])}
+          >
             Clear
           </button>
         </div>
@@ -229,21 +289,59 @@ function LeadsPage() {
                     <th scope="col" className="w-10 px-4 py-2.5">
                       <Checkbox
                         aria-label="Select page"
-                        checked={current.every((l) => selected.includes(l.id)) && current.length > 0}
+                        checked={
+                          current.every((l) => selected.includes(l.id)) && current.length > 0
+                        }
                         onCheckedChange={(checked) =>
-                          setSelected(checked ? [...new Set([...selected, ...current.map((l) => l.id)])] : [])
+                          setSelected(
+                            checked ? [...new Set([...selected, ...current.map((l) => l.id)])] : [],
+                          )
                         }
                       />
                     </th>
-                    <th scope="col" className="py-2.5 pr-4 text-left font-medium">{headerButton("name", "Name")}</th>
-                    {show("company") ? <th scope="col" className="py-2.5 pr-4 text-left font-medium">{headerButton("company", "Company")}</th> : null}
-                    {show("channel") ? <th scope="col" className="py-2.5 pr-4 text-left font-medium">Platform</th> : null}
-                    {show("status") ? <th scope="col" className="py-2.5 pr-4 text-left font-medium">{headerButton("status", "Status")}</th> : null}
-                    {show("campaign") ? <th scope="col" className="py-2.5 pr-4 text-left font-medium">Campaign</th> : null}
-                    {show("lastContact") ? <th scope="col" className="py-2.5 pr-4 text-left font-medium">{headerButton("lastContact", "Last contact")}</th> : null}
-                    {show("lastReply") ? <th scope="col" className="py-2.5 pr-4 text-left font-medium">Last reply</th> : null}
-                    {show("owner") ? <th scope="col" className="py-2.5 pr-4 text-left font-medium">Owner</th> : null}
-                    {show("value") ? <th scope="col" className="py-2.5 pl-4 text-right font-medium">{headerButton("value", "Value")}</th> : null}
+                    <th scope="col" className="py-2.5 pr-4 text-left font-medium">
+                      {headerButton("name", "Name")}
+                    </th>
+                    {show("company") ? (
+                      <th scope="col" className="py-2.5 pr-4 text-left font-medium">
+                        {headerButton("company", "Company")}
+                      </th>
+                    ) : null}
+                    {show("channel") ? (
+                      <th scope="col" className="py-2.5 pr-4 text-left font-medium">
+                        Platform
+                      </th>
+                    ) : null}
+                    {show("status") ? (
+                      <th scope="col" className="py-2.5 pr-4 text-left font-medium">
+                        {headerButton("status", "Status")}
+                      </th>
+                    ) : null}
+                    {show("campaign") ? (
+                      <th scope="col" className="py-2.5 pr-4 text-left font-medium">
+                        Campaign
+                      </th>
+                    ) : null}
+                    {show("lastContact") ? (
+                      <th scope="col" className="py-2.5 pr-4 text-left font-medium">
+                        {headerButton("lastContact", "Last contact")}
+                      </th>
+                    ) : null}
+                    {show("lastReply") ? (
+                      <th scope="col" className="py-2.5 pr-4 text-left font-medium">
+                        Last reply
+                      </th>
+                    ) : null}
+                    {show("owner") ? (
+                      <th scope="col" className="py-2.5 pr-4 text-left font-medium">
+                        Owner
+                      </th>
+                    ) : null}
+                    {show("value") ? (
+                      <th scope="col" className="py-2.5 pl-4 text-right font-medium">
+                        {headerButton("value", "Value")}
+                      </th>
+                    ) : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -262,7 +360,9 @@ function LeadsPage() {
                           aria-label={`Select ${lead.name}`}
                           checked={selected.includes(lead.id)}
                           onCheckedChange={(checked) =>
-                            setSelected((s) => (checked ? [...s, lead.id] : s.filter((id) => id !== lead.id)))
+                            setSelected((s) =>
+                              checked ? [...s, lead.id] : s.filter((id) => id !== lead.id),
+                            )
                           }
                         />
                       </td>
@@ -271,19 +371,35 @@ function LeadsPage() {
                         <span className="block text-xs text-muted-foreground">{lead.handle}</span>
                       </th>
                       {show("company") ? <td className="py-3 pr-4">{lead.company}</td> : null}
-                      {show("channel") ? <td className="py-3 pr-4 text-muted-foreground">{lead.channel}</td> : null}
+                      {show("channel") ? (
+                        <td className="py-3 pr-4 text-muted-foreground">{lead.channel}</td>
+                      ) : null}
                       {show("status") ? (
                         <td className="py-3 pr-4">
                           <Chip tone={statusTone(lead.status)}>{lead.status}</Chip>
                         </td>
                       ) : null}
                       {show("campaign") ? (
-                        <td className="py-3 pr-4 text-xs text-muted-foreground">{campaignById(lead.campaignId)?.name ?? "—"}</td>
+                        <td className="py-3 pr-4 text-xs text-muted-foreground">
+                          {campaignById(lead.campaignId)?.name ?? "—"}
+                        </td>
                       ) : null}
-                      {show("lastContact") ? <td className="num py-3 pr-4 text-muted-foreground">{lead.lastContact}</td> : null}
-                      {show("lastReply") ? <td className="num py-3 pr-4 text-muted-foreground">{lead.lastReply ?? "—"}</td> : null}
-                      {show("owner") ? <td className="py-3 pr-4 text-muted-foreground">{memberById(lead.ownerId)?.name ?? "—"}</td> : null}
-                      {show("value") ? <td className="num py-3 pl-4 text-right">{money(lead.value)}</td> : null}
+                      {show("lastContact") ? (
+                        <td className="num py-3 pr-4 text-muted-foreground">{lead.lastContact}</td>
+                      ) : null}
+                      {show("lastReply") ? (
+                        <td className="num py-3 pr-4 text-muted-foreground">
+                          {lead.lastReply ?? "—"}
+                        </td>
+                      ) : null}
+                      {show("owner") ? (
+                        <td className="py-3 pr-4 text-muted-foreground">
+                          {memberById(lead.ownerId)?.name ?? "—"}
+                        </td>
+                      ) : null}
+                      {show("value") ? (
+                        <td className="num py-3 pl-4 text-right">{money(lead.value)}</td>
+                      ) : null}
                     </tr>
                   ))}
                 </tbody>
@@ -292,10 +408,17 @@ function LeadsPage() {
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-xs text-muted-foreground">
               <span className="num">
-                {page * PAGE_SIZE + 1}–{Math.min(rows.length, (page + 1) * PAGE_SIZE)} of {number(rows.length)}
+                {page * PAGE_SIZE + 1}–{Math.min(rows.length, (page + 1) * PAGE_SIZE)} of{" "}
+                {number(rows.length)}
               </span>
               <span className="flex items-center gap-2">
-                <Button variant="outline" size="sm" className="h-7 border-border bg-surface text-xs" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 border-border bg-surface text-xs"
+                  disabled={page === 0}
+                  onClick={() => setPage((p) => p - 1)}
+                >
                   Previous
                 </Button>
                 <span className="num">

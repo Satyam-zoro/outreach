@@ -18,10 +18,14 @@ export const Route = createFileRoute("/_shell/campaigns")({
       { title: "Campaigns — PULSE" },
       {
         name: "description",
-        content: "Compare outreach campaigns on volume, reply quality, calls, closed deals, cost and ROI — then duplicate what works.",
+        content:
+          "Compare outreach campaigns on volume, reply quality, calls, closed deals, cost and ROI — then duplicate what works.",
       },
       { property: "og:title", content: "Campaigns — PULSE" },
-      { property: "og:description", content: "Campaign-level outreach intelligence with cost and ROI attribution." },
+      {
+        property: "og:description",
+        content: "Campaign-level outreach intelligence with cost and ROI attribution.",
+      },
     ],
   }),
   component: CampaignsPage,
@@ -98,14 +102,25 @@ function CampaignsPage() {
                         <h2 className="truncate text-sm font-semibold">{row.label}</h2>
                         <p className="mt-0.5 text-xs text-muted-foreground">{row.sublabel}</p>
                       </div>
-                      <Chip tone={campaign?.status === "Active" ? "positive" : campaign?.status === "Paused" ? "warning" : "neutral"}>
+                      <Chip
+                        tone={
+                          campaign?.status === "Active"
+                            ? "positive"
+                            : campaign?.status === "Paused"
+                              ? "warning"
+                              : "neutral"
+                        }
+                      >
                         {campaign?.status ?? "Active"}
                       </Chip>
                     </header>
 
                     <div className="flex items-end justify-between gap-3">
                       <p className="stat text-3xl">{money(row.revenue, { compact: true })}</p>
-                      <DeltaBadge value={delta(row.revenue, before?.revenue ?? 0)} label="revenue" />
+                      <DeltaBadge
+                        value={delta(row.revenue, before?.revenue ?? 0)}
+                        label="revenue"
+                      />
                     </div>
 
                     <dl className="grid grid-cols-3 gap-3 border-t border-border pt-3 text-xs">
@@ -133,7 +148,14 @@ function CampaignsPage() {
                       className="mt-auto gap-2 border-border bg-surface text-xs"
                       onClick={() =>
                         campaign &&
-                        setExtra((c) => [...c, { ...campaign, id: `${campaign.id}_copy_${c.length}`, name: `${campaign.name} (copy)` }])
+                        setExtra((c) => [
+                          ...c,
+                          {
+                            ...campaign,
+                            id: `${campaign.id}_copy_${c.length}`,
+                            name: `${campaign.name} (copy)`,
+                          },
+                        ])
                       }
                     >
                       <Copy className="size-3.5" aria-hidden />
@@ -146,7 +168,10 @@ function CampaignsPage() {
           </div>
 
           <Reveal>
-            <Panel title="Campaign comparison" description="Sort by any metric to find the play worth scaling.">
+            <Panel
+              title="Campaign comparison"
+              description="Sort by any metric to find the play worth scaling."
+            >
               <BreakdownTable rows={rows} labelHeader="Campaign" showRoi />
             </Panel>
           </Reveal>

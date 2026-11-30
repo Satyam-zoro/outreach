@@ -26,10 +26,14 @@ export const Route = createFileRoute("/_shell/analytics/conversion")({
       { title: "Conversion Analytics — PULSE" },
       {
         name: "description",
-        content: "Stage-by-stage outreach conversion, drop-off analysis and the single stage costing you the most pipeline.",
+        content:
+          "Stage-by-stage outreach conversion, drop-off analysis and the single stage costing you the most pipeline.",
       },
       { property: "og:title", content: "Conversion Analytics — PULSE" },
-      { property: "og:description", content: "See exactly where prospects fall out of your outreach funnel." },
+      {
+        property: "og:description",
+        content: "See exactly where prospects fall out of your outreach funnel.",
+      },
     ],
   }),
   component: ConversionAnalytics,
@@ -84,12 +88,20 @@ function ConversionAnalytics() {
           format={(v) => `${v.toFixed(1)}%`}
           delta={delta(getCloseRate(totals), getCloseRate(previousTotals))}
         />
-        <KpiCard label="Deals closed" value={totals.deals} delta={delta(totals.deals, previousTotals.deals)} emphasis="quiet" />
+        <KpiCard
+          label="Deals closed"
+          value={totals.deals}
+          delta={delta(totals.deals, previousTotals.deals)}
+          emphasis="quiet"
+        />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <Reveal>
-          <Panel title="Outreach Funnel" description="Click a stage to inspect the underlying leads.">
+          <Panel
+            title="Outreach Funnel"
+            description="Click a stage to inspect the underlying leads."
+          >
             <ConversionFunnel stages={funnel} onSelectStage={setStage} />
           </Panel>
         </Reveal>
@@ -99,8 +111,17 @@ function ConversionAnalytics() {
             <Panel title="Stage conversion" description="Current rate against the previous period.">
               <ul className="divide-y divide-border">
                 {stages.map((s) => (
-                  <li key={s.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
-                    <span className={s.id === weakest.id ? "text-sm font-medium text-warning" : "text-sm text-muted-foreground"}>
+                  <li
+                    key={s.id}
+                    className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                  >
+                    <span
+                      className={
+                        s.id === weakest.id
+                          ? "text-sm font-medium text-warning"
+                          : "text-sm text-muted-foreground"
+                      }
+                    >
                       {s.label}
                     </span>
                     <span className="flex items-center gap-3">
@@ -127,10 +148,15 @@ function ConversionAnalytics() {
               ) : (
                 <ul className="divide-y divide-border">
                   {inspected.map((l) => (
-                    <li key={l.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                    <li
+                      key={l.id}
+                      className="flex items-center justify-between gap-3 py-2.5 text-sm"
+                    >
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{l.name}</span>
-                        <span className="block truncate text-xs text-muted-foreground">{l.company}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {l.company}
+                        </span>
                       </span>
                       <Chip tone={statusTone(l.status)}>{l.status}</Chip>
                     </li>
@@ -143,7 +169,10 @@ function ConversionAnalytics() {
       </div>
 
       <Reveal>
-        <Panel title="Conversion by channel" description="Which surfaces convert, not just which ones are loud.">
+        <Panel
+          title="Conversion by channel"
+          description="Which surfaces convert, not just which ones are loud."
+        >
           <BreakdownTable rows={getChannelPerformance(facts)} labelHeader="Channel" />
         </Panel>
       </Reveal>

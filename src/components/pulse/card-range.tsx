@@ -23,7 +23,7 @@ export function CardRangeMenu({
   preset: CardPreset;
   onChange: (p: CardPreset) => void;
 }) {
-  const label = presets.find((p) => p.id === preset)!.label;
+  const label = presets.find((p) => p.id === preset)?.label ?? "Last 30 days";
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -75,7 +75,7 @@ export function useCardRange(initial: CardPreset = "30d") {
     ...data,
     preset,
     setPreset,
-    label: presets.find((p) => p.id === preset)!.label,
+    label: presets.find((p) => p.id === preset)?.label ?? "Last 30 days",
     control: <CardRangeMenu preset={preset} onChange={setPreset} />,
   };
 }

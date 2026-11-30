@@ -3,14 +3,7 @@
  * components never compute metrics inline.
  */
 import { campaigns, getFacts, getFollowUpFacts, getTimeSlotFacts, team } from "./data";
-import type {
-  Channel,
-  DateRange,
-  Filters,
-  Granularity,
-  OutreachFact,
-  Totals,
-} from "./types";
+import type { Channel, DateRange, Filters, Granularity, OutreachFact, Totals } from "./types";
 import { CHANNELS } from "./types";
 
 const EMPTY: Totals = {
@@ -54,8 +47,12 @@ export function selectFacts(filters: Filters, range?: DateRange): OutreachFact[]
       (filters.campaignIds.length === 0 || filters.campaignIds.includes(f.campaignId)) &&
       (filters.memberIds.length === 0 || filters.memberIds.includes(f.memberId)) &&
       (filters.sources.length === 0 || filters.sources.includes(f.source)) &&
-      (!filters.stages || filters.stages.length === 0 || (f.stage && filters.stages.includes(f.stage))) &&
-      (!filters.niches || filters.niches.length === 0 || (f.niche && filters.niches.includes(f.niche))),
+      (!filters.stages ||
+        filters.stages.length === 0 ||
+        (f.stage && filters.stages.includes(f.stage))) &&
+      (!filters.niches ||
+        filters.niches.length === 0 ||
+        (f.niche && filters.niches.includes(f.niche))),
   );
 }
 
@@ -136,9 +133,18 @@ export function getSeries(facts: OutreachFact[], granularity: Granularity): Seri
   const map = new Map<string, SeriesPoint>();
   for (const f of facts) {
     const key = bucketKey(f.date, granularity);
-    const point =
-      map.get(key) ??
-      { key, label: formatBucket(key, granularity), date: key, sent: 0, replies: 0, positive: 0, calls: 0, deals: 0, revenue: 0, replyRate: 0 };
+    const point = map.get(key) ?? {
+      key,
+      label: formatBucket(key, granularity),
+      date: key,
+      sent: 0,
+      replies: 0,
+      positive: 0,
+      calls: 0,
+      deals: 0,
+      revenue: 0,
+      replyRate: 0,
+    };
     point.sent += f.dms + f.emails;
     point.replies += f.replies;
     point.positive += f.positive;
@@ -213,11 +219,36 @@ export interface StageConversion {
 
 export function getStageConversions(current: Totals, previous: Totals): StageConversion[] {
   return [
-    { id: "dm-reply", label: "DM → Reply", value: getReplyRate(current), previous: getReplyRate(previous) },
-    { id: "reply-positive", label: "Reply → Positive", value: getPositiveReplyRate(current), previous: getPositiveReplyRate(previous) },
-    { id: "positive-interested", label: "Positive → Interested", value: getInterestRate(current), previous: getInterestRate(previous) },
-    { id: "interested-call", label: "Interested → Call", value: getCallConversion(current), previous: getCallConversion(previous) },
-    { id: "call-client", label: "Call → Client", value: getCloseRate(current), previous: getCloseRate(previous) },
+    {
+      id: "dm-reply",
+      label: "DM → Reply",
+      value: getReplyRate(current),
+      previous: getReplyRate(previous),
+    },
+    {
+      id: "reply-positive",
+      label: "Reply → Positive",
+      value: getPositiveReplyRate(current),
+      previous: getPositiveReplyRate(previous),
+    },
+    {
+      id: "positive-interested",
+      label: "Positive → Interested",
+      value: getInterestRate(current),
+      previous: getInterestRate(previous),
+    },
+    {
+      id: "interested-call",
+      label: "Interested → Call",
+      value: getCallConversion(current),
+      previous: getCallConversion(previous),
+    },
+    {
+      id: "call-client",
+      label: "Call → Client",
+      value: getCloseRate(current),
+      previous: getCloseRate(previous),
+    },
   ];
 }
 
@@ -247,7 +278,12 @@ export interface BreakdownRow {
   roi?: number;
 }
 
-function rowFrom(id: string, label: string, facts: OutreachFact[], sublabel?: string): BreakdownRow {
+function rowFrom(
+  id: string,
+  label: string,
+  facts: OutreachFact[],
+  sublabel?: string,
+): BreakdownRow {
   const t = sum(facts);
   return {
     id,
@@ -264,13 +300,24 @@ function rowFrom(id: string, label: string, facts: OutreachFact[], sublabel?: st
 }
 
 export function getChannelPerformance(facts: OutreachFact[]): BreakdownRow[] {
-  return CHANNELS.map((c) => rowFrom(c, c, facts.filter((f) => f.channel === c))).filter((r) => r.sent > 0);
+  return CHANNELS.map((c) =>
+    rowFrom(
+      c,
+      c,
+      facts.filter((f) => f.channel === c),
+    ),
+  ).filter((r) => r.sent > 0);
 }
 
 export function getCampaignPerformance(facts: OutreachFact[]): BreakdownRow[] {
   return campaigns
     .map((c) => {
-      const row = rowFrom(c.id, c.name, facts.filter((f) => f.campaignId === c.id), `${c.channel} · ${c.status}`);
+      const row = rowFrom(
+        c.id,
+        c.name,
+        facts.filter((f) => f.campaignId === c.id),
+        `${c.channel} · ${c.status}`,
+      );
       return { ...row, cost: c.cost, roi: getROI(row.revenue, c.cost) };
     })
     .filter((r) => r.sent > 0);
@@ -278,13 +325,26 @@ export function getCampaignPerformance(facts: OutreachFact[]): BreakdownRow[] {
 
 export function getTeamPerformance(facts: OutreachFact[]): BreakdownRow[] {
   return team
-    .map((m) => rowFrom(m.id, m.name, facts.filter((f) => f.memberId === m.id), m.role))
+    .map((m) =>
+      rowFrom(
+        m.id,
+        m.name,
+        facts.filter((f) => f.memberId === m.id),
+        m.role,
+      ),
+    )
     .filter((r) => r.sent > 0);
 }
 
 export function getSourcePerformance(facts: OutreachFact[]): BreakdownRow[] {
   const sources = [...new Set(facts.map((f) => f.source))];
-  return sources.map((s) => rowFrom(s, s, facts.filter((f) => f.source === s)));
+  return sources.map((s) =>
+    rowFrom(
+      s,
+      s,
+      facts.filter((f) => f.source === s),
+    ),
+  );
 }
 
 /* ------------------------------------------------------- best time / heat */
@@ -325,9 +385,13 @@ export function getBestOutreachTime(): BestWindow {
   const facts = getTimeSlotFacts();
   const defaultSlot = { weekday: 1, hour: 14, sent: 0, replies: 0, positive: 0 };
   const names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-  const best = facts.length > 0
-    ? facts.reduce((b, f) => (rate(f.replies, f.sent) > rate(b.replies, b.sent) ? f : b), facts[0] || defaultSlot)
-    : defaultSlot;
+  const best =
+    facts.length > 0
+      ? facts.reduce(
+          (b, f) => (rate(f.replies, f.sent) > rate(b.replies, b.sent) ? f : b),
+          facts[0] || defaultSlot,
+        )
+      : defaultSlot;
   const avg = rate(
     facts.reduce((a, f) => a + f.replies, 0),
     facts.reduce((a, f) => a + f.sent, 0),
@@ -389,9 +453,13 @@ export function getInsights(filters: Filters): Insight[] {
   // Best follow-up step
   const fu = getFollowUpFacts();
   const defaultFu = { step: 0, sent: 0, replies: 0, positive: 0 };
-  const bestStep = fu.length > 0
-    ? fu.reduce((b, f) => (rate(f.replies, f.sent) > rate(b.replies, b.sent) ? f : b), fu[0] || defaultFu)
-    : defaultFu;
+  const bestStep =
+    fu.length > 0
+      ? fu.reduce(
+          (b, f) => (rate(f.replies, f.sent) > rate(b.replies, b.sent) ? f : b),
+          fu[0] || defaultFu,
+        )
+      : defaultFu;
   if (bestStep.sent > 0) {
     insights.push({
       id: "followup",
@@ -429,7 +497,9 @@ export function pct(value: number, digits = 1): string {
 }
 
 export function compactNumber(value: number): string {
-  return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(
+    value,
+  );
 }
 
 export function money(value: number, opts: { compact?: boolean } = {}): string {
@@ -453,26 +523,36 @@ export function formatRange(range: DateRange): string {
     year: sameYear ? undefined : "numeric",
     timeZone: "UTC",
   });
-  const to = range.to.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const to = range.to.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
   return `${from} – ${to}`;
 }
 
 export function formatDayLabel(key: string): string {
   const d = new Date(key.length === 7 ? `${key}-01T00:00:00Z` : `${key}T00:00:00Z`);
-  return d.toLocaleDateString("en-US", { weekday: "short", month: "long", day: "numeric", timeZone: "UTC" });
+  return d.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 export function channelAccent(channel: Channel | string): string {
   const map: Record<string, string> = {
     Instagram: "hsl(330, 85%, 60%)", // Vibrant Magenta / Pink
-    YouTube: "hsl(0, 88%, 56%)",     // Bright YouTube Red
-    TikTok: "hsl(180, 95%, 46%)",    // Electric Neon Cyan / Aqua
-    Podcast: "hsl(270, 88%, 62%)",   // Royal Electric Purple
-    Email: "hsl(38, 95%, 52%)",      // Bright Golden Amber
-    LinkedIn: "hsl(217, 92%, 58%)",  // Iconic LinkedIn Blue
-    X: "hsl(199, 90%, 58%)",         // Sky Blue
-    WhatsApp: "hsl(142, 76%, 46%)",  // Vibrant Emerald Green
-    Other: "hsl(220, 15%, 60%)",     // Clean Slate Neutral
+    YouTube: "hsl(0, 88%, 56%)", // Bright YouTube Red
+    TikTok: "hsl(180, 95%, 46%)", // Electric Neon Cyan / Aqua
+    Podcast: "hsl(270, 88%, 62%)", // Royal Electric Purple
+    Email: "hsl(38, 95%, 52%)", // Bright Golden Amber
+    LinkedIn: "hsl(217, 92%, 58%)", // Iconic LinkedIn Blue
+    X: "hsl(199, 90%, 58%)", // Sky Blue
+    WhatsApp: "hsl(142, 76%, 46%)", // Vibrant Emerald Green
+    Other: "hsl(220, 15%, 60%)", // Clean Slate Neutral
   };
   return map[channel] || "hsl(220, 15%, 60%)";
 }

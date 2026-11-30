@@ -109,7 +109,9 @@ export function Panel({
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0">
             {title ? <h2 className="text-sm font-semibold tracking-tight">{title}</h2> : null}
-            {description ? <p className="mt-1 text-xs text-muted-foreground">{description}</p> : null}
+            {description ? (
+              <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+            ) : null}
           </div>
           {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
         </header>
@@ -132,7 +134,15 @@ const toneClass = {
 
 export type Tone = keyof typeof toneClass;
 
-export function Chip({ tone = "neutral", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
+export function Chip({
+  tone = "neutral",
+  children,
+  className,
+}: {
+  tone?: Tone;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <span
       className={cn(
@@ -161,7 +171,15 @@ export function Dot({ tone = "neutral" }: { tone?: Tone }) {
 /* ---------------------------------------------------------------- in-view */
 
 /** Reveals children once they scroll into view (used for chart entrances). */
-export function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+export function Reveal({
+  children,
+  className,
+  delay = 0,
+}: {
+  children: ReactNode;
+  className?: string;
+  delay?: number;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(false);
 
@@ -188,7 +206,11 @@ export function Reveal({ children, className, delay = 0 }: { children: ReactNode
   return (
     <div
       ref={ref}
-      className={cn("transition-[opacity,transform] duration-300 ease-out", seen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2", className)}
+      className={cn(
+        "transition-[opacity,transform] duration-300 ease-out",
+        seen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2",
+        className,
+      )}
       style={{ transitionDelay: `${delay}ms` }}
     >
       {children}
@@ -198,7 +220,15 @@ export function Reveal({ children, className, delay = 0 }: { children: ReactNode
 
 /* ------------------------------------------------------------ page heading */
 
-export function PageIntro({ title, subtitle, actions }: { title: string; subtitle: string; actions?: ReactNode }) {
+export function PageIntro({
+  title,
+  subtitle,
+  actions,
+}: {
+  title: string;
+  subtitle: string;
+  actions?: ReactNode;
+}) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>

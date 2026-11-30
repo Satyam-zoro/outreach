@@ -1,15 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Sparkles } from "lucide-react";
-import {
-  Area,
-  AreaChart,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-} from "recharts";
+import { Area, AreaChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 
 import { CountUp, DeltaBadge, Dot } from "@/components/pulse/primitives";
 import { useCardRange, type CardPreset } from "@/components/pulse/card-range";
@@ -48,7 +40,9 @@ export function OverviewCard({
   return (
     <section className={cn("panel flex flex-col", className)}>
       <header className="flex items-center justify-between gap-2 px-4 pt-3.5 pb-2">
-        <h2 className="text-[12px] font-semibold tracking-[0.08em] text-foreground uppercase">{title}</h2>
+        <h2 className="text-[12px] font-semibold tracking-[0.08em] text-foreground uppercase">
+          {title}
+        </h2>
         {action}
       </header>
       <div className="flex-1 px-4 pb-3">{children}</div>
@@ -59,7 +53,10 @@ export function OverviewCard({
 
 function CardLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+    <Link
+      to={to}
+      className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+    >
       {children}
       <ArrowRight className="size-3.5" aria-hidden />
     </Link>
@@ -79,7 +76,11 @@ export function OutreachVolumeCard() {
   const max = Math.max(totals.dms, totals.emails, 1);
 
   return (
-    <OverviewCard title="Outreach volume" action={control} footer={<CardLink to="/analytics/outreach">See outreach report</CardLink>}>
+    <OverviewCard
+      title="Outreach volume"
+      action={control}
+      footer={<CardLink to="/analytics/outreach">See outreach report</CardLink>}
+    >
       <p className="stat text-[1.75rem]">
         <CountUp value={sent} />
       </p>
@@ -118,7 +119,11 @@ export function ChannelMixCard() {
   const total = rows.reduce((s, r) => s + r.sent, 0);
 
   return (
-    <OverviewCard title="Channel mix" action={control} footer={<CardLink to="/analytics/outreach">Compare channels</CardLink>}>
+    <OverviewCard
+      title="Channel mix"
+      action={control}
+      footer={<CardLink to="/analytics/outreach">Compare channels</CardLink>}
+    >
       <div className="flex items-center gap-4">
         <div className="h-[132px] w-[132px] shrink-0">
           <ResponsiveContainer width="100%" height="100%">
@@ -164,9 +169,14 @@ export function ChannelMixCard() {
                   )}
                   title="Filter the whole workspace by this channel"
                 >
-                  <span className="size-2 shrink-0 rounded-full" style={{ background: channelAccent(r.label as Channel) }} />
+                  <span
+                    className="size-2 shrink-0 rounded-full"
+                    style={{ background: channelAccent(r.label as Channel) }}
+                  />
                   <span className="min-w-0 flex-1 truncate">{r.label}</span>
-                  <span className="num text-muted-foreground">{total ? pct(r.sent / total, 0) : "0%"}</span>
+                  <span className="num text-muted-foreground">
+                    {total ? pct(r.sent / total, 0) : "0%"}
+                  </span>
                 </button>
               </li>
             );
@@ -190,7 +200,11 @@ export function PipelineCard() {
   ];
 
   return (
-    <OverviewCard title="Pipeline" action={control} footer={<CardLink to="/leads">Go to leads</CardLink>}>
+    <OverviewCard
+      title="Pipeline"
+      action={control}
+      footer={<CardLink to="/leads">Go to leads</CardLink>}
+    >
       <ul className="divide-y divide-border">
         {rows.map((row) => (
           <li key={row.label} className="flex items-center justify-between gap-3 py-2.5 first:pt-0">
@@ -213,7 +227,11 @@ export function ConversionCard() {
   const stages = getFunnel(totals, previousTotals);
 
   return (
-    <OverviewCard title="Conversion" action={control} footer={<CardLink to="/analytics/conversion">Open funnel</CardLink>}>
+    <OverviewCard
+      title="Conversion"
+      action={control}
+      footer={<CardLink to="/analytics/conversion">Open funnel</CardLink>}
+    >
       <p className="stat text-[1.75rem]">
         <CountUp value={getReplyRate(totals) * 100} format={(v) => `${v.toFixed(1)}%`} />
       </p>
@@ -245,7 +263,11 @@ export function RevenueCard() {
   const series = getSeries(facts, granularityFor(preset));
 
   return (
-    <OverviewCard title="Revenue" action={control} footer={<CardLink to="/analytics/revenue">See revenue report</CardLink>}>
+    <OverviewCard
+      title="Revenue"
+      action={control}
+      footer={<CardLink to="/analytics/revenue">See revenue report</CardLink>}
+    >
       <p className="stat text-[1.75rem]">
         <CountUp value={totals.revenue} format={(v) => money(v, { compact: true })} />
       </p>
@@ -306,7 +328,11 @@ export function InsightsCard() {
       }
       footer={
         hidden.length > 0 ? (
-          <button type="button" onClick={() => setHidden([])} className="font-medium text-primary hover:underline">
+          <button
+            type="button"
+            onClick={() => setHidden([])}
+            className="font-medium text-primary hover:underline"
+          >
             Restore {hidden.length} dismissed insight{hidden.length > 1 ? "s" : ""}
           </button>
         ) : (
@@ -335,7 +361,9 @@ export function InsightsCard() {
                   Hide
                 </button>
               </div>
-              <p className="mt-1 pl-4 text-[11px] leading-relaxed text-muted-foreground">{insight.body}</p>
+              <p className="mt-1 pl-4 text-[11px] leading-relaxed text-muted-foreground">
+                {insight.body}
+              </p>
             </li>
           ))}
         </ul>

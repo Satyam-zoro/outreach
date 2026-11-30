@@ -10,7 +10,13 @@ import {
   YAxis,
 } from "recharts";
 
-import { compactNumber, formatDayLabel, number, pct, type SeriesPoint } from "@/lib/pulse/analytics";
+import {
+  compactNumber,
+  formatDayLabel,
+  number,
+  pct,
+  type SeriesPoint,
+} from "@/lib/pulse/analytics";
 
 const seriesMeta = [
   { key: "sent", label: "DMs & emails sent", color: "var(--chart-1)" },
@@ -98,7 +104,10 @@ export function ActivityChart({
             width={52}
             tickFormatter={(v: number) => compactNumber(v)}
           />
-          <Tooltip content={<ChartTooltip />} cursor={{ stroke: "var(--border-strong)", strokeWidth: 1 }} />
+          <Tooltip
+            content={<ChartTooltip />}
+            cursor={{ stroke: "var(--border-strong)", strokeWidth: 1 }}
+          />
           <Area
             type="monotone"
             dataKey="sent"

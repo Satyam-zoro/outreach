@@ -8,21 +8,8 @@ import {
   type ReactNode,
 } from "react";
 
-import {
-  getFunnel,
-  getInsights,
-  previousRange,
-  selectFacts,
-  sum,
-} from "./analytics";
-import type {
-  Channel,
-  DateRange,
-  Filters,
-  Granularity,
-  LeadSource,
-  LeadStatus,
-} from "./types";
+import { getFunnel, getInsights, previousRange, selectFacts, sum } from "./analytics";
+import type { Channel, DateRange, Filters, Granularity, LeadSource, LeadStatus } from "./types";
 
 export type RangePreset = "today" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom";
 
@@ -40,7 +27,8 @@ export function rangeForPreset(preset: Exclude<RangePreset, "custom">): DateRang
   if (preset === "30d") from.setUTCDate(from.getUTCDate() - 29);
   if (preset === "90d") from.setUTCDate(from.getUTCDate() - 89);
   if (preset === "ytd") return { from: new Date(Date.UTC(to.getUTCFullYear(), 0, 1)), to };
-  if (preset === "all") return { from: new Date(Date.UTC(2020, 0, 1)), to: new Date(Date.UTC(2035, 11, 31)) };
+  if (preset === "all")
+    return { from: new Date(Date.UTC(2020, 0, 1)), to: new Date(Date.UTC(2035, 11, 31)) };
   return { from, to };
 }
 
@@ -62,7 +50,10 @@ interface FiltersContextValue {
   setGranularity: (g: Granularity) => void;
   setPreset: (p: Exclude<RangePreset, "custom">) => void;
   setRange: (range: DateRange) => void;
-  toggle: <K extends "channels" | "campaignIds" | "memberIds" | "sources" | "statuses" | "stages" | "niches">(
+  toggle: <
+    K extends
+      "channels" | "campaignIds" | "memberIds" | "sources" | "statuses" | "stages" | "niches",
+  >(
     key: K,
     value: NonNullable<Filters[K]>[number],
   ) => void;
@@ -111,7 +102,17 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
     (filters.niches?.length || 0);
 
   const value = useMemo(
-    () => ({ filters, preset, granularity, setGranularity, setPreset, setRange, toggle, clear, activeCount }),
+    () => ({
+      filters,
+      preset,
+      granularity,
+      setGranularity,
+      setPreset,
+      setRange,
+      toggle,
+      clear,
+      activeCount,
+    }),
     [filters, preset, granularity, setPreset, setRange, toggle, clear, activeCount],
   );
 
@@ -140,14 +141,17 @@ export function useAnalytics() {
       setVersion((v) => v + 1);
     };
     window.addEventListener("pulse-notion-synced", handleUpdate);
+    window.addEventListener("pulse-local-data-changed", handleUpdate);
     window.addEventListener("storage", handleUpdate);
     return () => {
       window.removeEventListener("pulse-notion-synced", handleUpdate);
+      window.removeEventListener("pulse-local-data-changed", handleUpdate);
       window.removeEventListener("storage", handleUpdate);
     };
   }, []);
 
   return useMemo(() => {
+    void version;
     try {
       const facts = selectFacts(filters);
       const prevFacts = selectFacts(filters, previousRange(filters.range));
@@ -218,8 +222,32 @@ export function useAnalytics() {
           revenue: 0,
         },
         funnel: getFunnel(
-          { contacted: 0, dms: 0, emails: 0, followUps: 0, replies: 0, positive: 0, negative: 0, interested: 0, calls: 0, deals: 0, revenue: 0 },
-          { contacted: 0, dms: 0, emails: 0, followUps: 0, replies: 0, positive: 0, negative: 0, interested: 0, calls: 0, deals: 0, revenue: 0 }
+          {
+            contacted: 0,
+            dms: 0,
+            emails: 0,
+            followUps: 0,
+            replies: 0,
+            positive: 0,
+            negative: 0,
+            interested: 0,
+            calls: 0,
+            deals: 0,
+            revenue: 0,
+          },
+          {
+            contacted: 0,
+            dms: 0,
+            emails: 0,
+            followUps: 0,
+            replies: 0,
+            positive: 0,
+            negative: 0,
+            interested: 0,
+            calls: 0,
+            deals: 0,
+            revenue: 0,
+          },
         ),
         insights: [],
         hasData: false,
@@ -240,4 +268,3 @@ export function useAnalytics() {
 }
 
 export type { Channel, LeadSource, LeadStatus };
-

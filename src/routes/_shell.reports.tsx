@@ -27,7 +27,8 @@ export const Route = createFileRoute("/_shell/reports")({
       { title: "Reports — PULSE" },
       {
         name: "description",
-        content: "Build daily, weekly, monthly, campaign, team or channel outreach reports and export them as PDF or CSV.",
+        content:
+          "Build daily, weekly, monthly, campaign, team or channel outreach reports and export them as PDF or CSV.",
       },
       { property: "og:title", content: "Reports — PULSE" },
       { property: "og:description", content: "Board-ready outreach reporting in a few clicks." },
@@ -37,7 +38,15 @@ export const Route = createFileRoute("/_shell/reports")({
 });
 
 const types = ["Daily", "Weekly", "Monthly", "Campaign", "Team", "Channel", "Custom"] as const;
-const sections = ["KPIs", "Activity graph", "Funnel", "Conversion rates", "Top campaigns", "Team performance", "Insights"];
+const sections = [
+  "KPIs",
+  "Activity graph",
+  "Funnel",
+  "Conversion rates",
+  "Top campaigns",
+  "Team performance",
+  "Insights",
+];
 
 function ReportsPage() {
   const { totals, facts, funnel, filters, insights } = useAnalytics();
@@ -53,15 +62,29 @@ function ReportsPage() {
         subtitle="Compose a report from the current filters, then export or share it."
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" className="gap-2 border-border bg-surface text-xs" onClick={() => toast.success("CSV export queued")}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2 border-border bg-surface text-xs"
+              onClick={() => toast.success("CSV export queued")}
+            >
               <Download className="size-3.5" aria-hidden />
               CSV
             </Button>
-            <Button variant="outline" size="sm" className="gap-2 border-border bg-surface text-xs" onClick={() => toast.success("PDF export queued")}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2 border-border bg-surface text-xs"
+              onClick={() => toast.success("PDF export queued")}
+            >
               <FileText className="size-3.5" aria-hidden />
               PDF
             </Button>
-            <Button size="sm" className="gap-2 text-xs" onClick={() => toast.success("Share link copied to clipboard")}>
+            <Button
+              size="sm"
+              className="gap-2 text-xs"
+              onClick={() => toast.success("Share link copied to clipboard")}
+            >
               <Share2 className="size-3.5" aria-hidden />
               Share report
             </Button>
@@ -79,7 +102,9 @@ function ReportsPage() {
                   type="button"
                   onClick={() => setType(t)}
                   className={`rounded-md px-2.5 py-1.5 text-left text-sm transition-colors ${
-                    type === t ? "bg-primary-soft text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                    type === t
+                      ? "bg-primary-soft text-primary"
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
                   }`}
                 >
                   {t}
@@ -91,10 +116,15 @@ function ReportsPage() {
           <Panel title="Sections">
             <div className="grid gap-1.5">
               {sections.map((s) => (
-                <label key={s} className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-sm hover:bg-accent">
+                <label
+                  key={s}
+                  className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 text-sm hover:bg-accent"
+                >
                   <Checkbox
                     checked={has(s)}
-                    onCheckedChange={() => setIncluded((v) => (v.includes(s) ? v.filter((x) => x !== s) : [...v, s]))}
+                    onCheckedChange={() =>
+                      setIncluded((v) => (v.includes(s) ? v.filter((x) => x !== s) : [...v, s]))
+                    }
                   />
                   {s}
                 </label>
@@ -107,9 +137,13 @@ function ReportsPage() {
           <div className="panel space-y-6 p-6">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
               <div>
-                <p className="text-[11px] tracking-[0.16em] text-muted-foreground uppercase">{type} report</p>
+                <p className="text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
+                  {type} report
+                </p>
                 <h2 className="mt-1 text-xl font-semibold tracking-tight">Outreach performance</h2>
-                <p className="num mt-1 text-xs text-muted-foreground">{formatRange(filters.range)}</p>
+                <p className="num mt-1 text-xs text-muted-foreground">
+                  {formatRange(filters.range)}
+                </p>
               </div>
               <Chip tone="primary">Draft</Chip>
             </header>
@@ -123,7 +157,9 @@ function ReportsPage() {
                   ["Revenue", money(totals.revenue)],
                 ].map(([label, value]) => (
                   <div key={label}>
-                    <p className="text-[11px] tracking-[0.1em] text-muted-foreground uppercase">{label}</p>
+                    <p className="text-[11px] tracking-[0.1em] text-muted-foreground uppercase">
+                      {label}
+                    </p>
                     <p className="stat mt-1.5 text-2xl">{value}</p>
                   </div>
                 ))}
@@ -140,7 +176,11 @@ function ReportsPage() {
             {has("Top campaigns") ? (
               <section className="space-y-3">
                 <h3 className="text-sm font-semibold">Top campaigns</h3>
-                <BreakdownTable rows={getCampaignPerformance(facts).slice(0, 5)} labelHeader="Campaign" showRoi />
+                <BreakdownTable
+                  rows={getCampaignPerformance(facts).slice(0, 5)}
+                  labelHeader="Campaign"
+                  showRoi
+                />
               </section>
             ) : null}
 

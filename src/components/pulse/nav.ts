@@ -6,6 +6,8 @@ import {
   Gauge,
   MessageSquareReply,
   Filter,
+  Landmark,
+  ReceiptText,
   Settings,
   Target,
   TrendingUp,
@@ -34,6 +36,13 @@ export const navGroups: { heading?: string; items: NavItem[] }[] = [
       { label: "Replies", to: "/analytics/replies", icon: MessageSquareReply },
       { label: "Conversion", to: "/analytics/conversion", icon: Filter },
       { label: "Revenue", to: "/analytics/revenue", icon: Wallet },
+    ],
+  },
+  {
+    heading: "Funds",
+    items: [
+      { label: "Pools", to: "/funds/pools", icon: Landmark },
+      { label: "Ledger", to: "/funds/ledger", icon: ReceiptText },
     ],
   },
   {
@@ -70,6 +79,8 @@ export const pageTitles: Record<string, string> = {
   "/analytics/replies": "Follow-up Intelligence",
   "/analytics/conversion": "Conversion Analytics",
   "/analytics/revenue": "Revenue Analytics",
+  "/funds/pools": "Fund Pools",
+  "/funds/ledger": "Funds Ledger",
   "/creators/short": "Short-Form Creators",
   "/creators/long": "Long-Form Creators",
   "/leads": "Leads",

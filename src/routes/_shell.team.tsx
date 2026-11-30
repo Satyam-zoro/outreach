@@ -13,10 +13,14 @@ export const Route = createFileRoute("/_shell/team")({
       { title: "Team Performance — PULSE" },
       {
         name: "description",
-        content: "Per-rep outreach analytics: volume, reply rate, positive replies, calls booked, deals closed and revenue contribution.",
+        content:
+          "Per-rep outreach analytics: volume, reply rate, positive replies, calls booked, deals closed and revenue contribution.",
       },
       { property: "og:title", content: "Team Performance — PULSE" },
-      { property: "og:description", content: "Professional performance analytics for every rep on the team." },
+      {
+        property: "og:description",
+        content: "Professional performance analytics for every rep on the team.",
+      },
     ],
   }),
   component: TeamPage,
@@ -30,11 +34,24 @@ function TeamPage() {
 
   return (
     <div className="space-y-6">
-      <PageIntro title="Team Performance" subtitle="Contribution, efficiency and quality per rep — not a scoreboard, a diagnostic." />
+      <PageIntro
+        title="Team Performance"
+        subtitle="Contribution, efficiency and quality per rep — not a scoreboard, a diagnostic."
+      />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Team revenue" value={totals.revenue} format={(v) => money(v)} delta={delta(totals.revenue, previousTotals.revenue)} emphasis="primary" />
-        <KpiCard label="Messages sent" value={totals.dms + totals.emails} delta={delta(totals.dms + totals.emails, previousTotals.dms + previousTotals.emails)} />
+        <KpiCard
+          label="Team revenue"
+          value={totals.revenue}
+          format={(v) => money(v)}
+          delta={delta(totals.revenue, previousTotals.revenue)}
+          emphasis="primary"
+        />
+        <KpiCard
+          label="Messages sent"
+          value={totals.dms + totals.emails}
+          delta={delta(totals.dms + totals.emails, previousTotals.dms + previousTotals.emails)}
+        />
         <KpiCard
           label="Blended reply rate"
           value={getReplyRate(totals) * 100}
@@ -52,16 +69,24 @@ function TeamPage() {
                 <li key={row.id} className="space-y-1.5">
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="flex items-baseline gap-2.5">
-                      <span className="num text-xs text-muted-foreground">{(i + 1).toString().padStart(2, "0")}</span>
-                      <span className="text-sm font-medium">{memberById(row.id)?.name ?? row.label}</span>
+                      <span className="num text-xs text-muted-foreground">
+                        {(i + 1).toString().padStart(2, "0")}
+                      </span>
+                      <span className="text-sm font-medium">
+                        {memberById(row.id)?.name ?? row.label}
+                      </span>
                     </span>
                     <span className="num text-sm font-medium">{money(row.revenue)}</span>
                   </div>
                   <div className="h-1 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${(row.revenue / maxRevenue) * 100}%` }} />
+                    <div
+                      className="h-full rounded-full bg-primary transition-[width] duration-500"
+                      style={{ width: `${(row.revenue / maxRevenue) * 100}%` }}
+                    />
                   </div>
                   <p className="text-[11px] text-muted-foreground">
-                    {number(row.sent)} sent · {pct(row.replyRate)} reply rate · {number(row.clients)} deals
+                    {number(row.sent)} sent · {pct(row.replyRate)} reply rate ·{" "}
+                    {number(row.clients)} deals
                   </p>
                 </li>
               ))}

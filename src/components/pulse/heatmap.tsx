@@ -19,7 +19,11 @@ export function ActivityHeatmap() {
 
   return (
     <div className="space-y-4">
-      <div className="inline-flex rounded-md border border-border bg-surface p-0.5" role="group" aria-label="Heatmap metric">
+      <div
+        className="inline-flex rounded-md border border-border bg-surface p-0.5"
+        role="group"
+        aria-label="Heatmap metric"
+      >
         {(Object.keys(metricLabels) as HeatMetric[]).map((m) => (
           <button
             key={m}
@@ -28,7 +32,9 @@ export function ActivityHeatmap() {
             aria-pressed={metric === m}
             className={cn(
               "rounded px-2.5 py-1 text-xs transition-colors",
-              metric === m ? "bg-elevated text-foreground" : "text-muted-foreground hover:text-foreground",
+              metric === m
+                ? "bg-elevated text-foreground"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             {metricLabels[m]}
@@ -43,7 +49,11 @@ export function ActivityHeatmap() {
             <tr>
               <th scope="col" className="w-14" />
               {DAYS.map((d) => (
-                <th key={d} scope="col" className="pb-1 text-[11px] font-medium text-muted-foreground">
+                <th
+                  key={d}
+                  scope="col"
+                  className="pb-1 text-[11px] font-medium text-muted-foreground"
+                >
                   {d}
                 </th>
               ))}
@@ -52,7 +62,10 @@ export function ActivityHeatmap() {
           <tbody>
             {hours.map((hour) => (
               <tr key={hour}>
-                <th scope="row" className="num pr-2 text-right text-[11px] font-normal text-muted-foreground">
+                <th
+                  scope="row"
+                  className="num pr-2 text-right text-[11px] font-normal text-muted-foreground"
+                >
                   {fmtHour(hour)}
                 </th>
                 {DAYS.map((_, weekday) => {
@@ -88,7 +101,9 @@ export function ActivityHeatmap() {
           <span
             key={v}
             className="size-3 rounded-[3px] border border-border"
-            style={{ backgroundColor: `color-mix(in oklab, var(--primary) ${Math.round(14 + v * 82)}%, var(--surface))` }}
+            style={{
+              backgroundColor: `color-mix(in oklab, var(--primary) ${Math.round(14 + v * 82)}%, var(--surface))`,
+            }}
             aria-hidden
           />
         ))}

@@ -28,7 +28,7 @@ function rng(seed: number) {
   };
 }
 
-const pick = <T,>(r: () => number, arr: readonly T[]): T => arr[Math.floor(r() * arr.length)]!;
+const pick = <T>(r: () => number, arr: readonly T[]): T => arr[Math.floor(r() * arr.length)]!;
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -49,8 +49,22 @@ export const currentUser: TeamMember = {
 export const team: TeamMember[] = [currentUser];
 
 export const campaigns: Campaign[] = [
-  { id: "c_short", name: "Short-Form Creators", channel: "Instagram", status: "Active", startDate: "2026-08-01", cost: 0 },
-  { id: "c_long", name: "Long-Form Creators", channel: "YouTube", status: "Active", startDate: "2026-08-01", cost: 0 },
+  {
+    id: "c_short",
+    name: "Short-Form Creators",
+    channel: "Instagram",
+    status: "Active",
+    startDate: "2026-08-01",
+    cost: 0,
+  },
+  {
+    id: "c_long",
+    name: "Long-Form Creators",
+    channel: "YouTube",
+    status: "Active",
+    startDate: "2026-08-01",
+    cost: 0,
+  },
 ];
 
 const SOURCES: LeadSource[] = ["Manual", "Scraped", "Referral", "Inbound", "List Purchase"];
@@ -100,9 +114,17 @@ export function buildFactsFromCreatorSheets(): OutreachFact[] {
       channel = "X";
     } else if (pLower.includes("whatsapp")) {
       channel = "WhatsApp";
-    } else if (pLower.includes("podcast") || pLower.includes("spotify") || pLower.includes("apple pod")) {
+    } else if (
+      pLower.includes("podcast") ||
+      pLower.includes("spotify") ||
+      pLower.includes("apple pod")
+    ) {
       channel = "Podcast";
-    } else if (pLower.includes("email") || pLower.includes("newsletter") || pLower.includes("substack")) {
+    } else if (
+      pLower.includes("email") ||
+      pLower.includes("newsletter") ||
+      pLower.includes("substack")
+    ) {
       channel = "Email";
     } else if (rawPlatform) {
       channel = "Other";
@@ -112,14 +134,26 @@ export function buildFactsFromCreatorSheets(): OutreachFact[] {
     const rawOwner = String(cells.owner || "Satyam").trim();
     const memberId = rawOwner ? `u_${rawOwner.toLowerCase().replace(/\s+/g, "_")}` : "u_satyam";
 
-    const date = typeof cells.lastTouch === "string" && /^\d{4}-\d{2}-\d{2}$/.test(cells.lastTouch)
-      ? cells.lastTouch
-      : todayStr;
+    const date =
+      typeof cells.lastTouch === "string" && /^\d{4}-\d{2}-\d{2}$/.test(cells.lastTouch)
+        ? cells.lastTouch
+        : todayStr;
 
-    const dmSent = Boolean(cells.dmSent || cells.stage === "DM sent" || cells.stage === "Replied" || cells.stage === "In talks" || cells.stage === "Closed");
-    const replied = Boolean(cells.replied || cells.stage === "Replied" || cells.stage === "In talks" || cells.stage === "Closed");
+    const dmSent = Boolean(
+      cells.dmSent ||
+      cells.stage === "DM sent" ||
+      cells.stage === "Replied" ||
+      cells.stage === "In talks" ||
+      cells.stage === "Closed",
+    );
+    const replied = Boolean(
+      cells.replied ||
+      cells.stage === "Replied" ||
+      cells.stage === "In talks" ||
+      cells.stage === "Closed",
+    );
     const isClosed = Boolean(cells.closed || cells.stage === "Closed");
-    const dealValue = isClosed ? (Number(cells.dealValue) || 0) : 0;
+    const dealValue = isClosed ? Number(cells.dealValue) || 0 : 0;
     const stage = String(cells.stage || "Not contacted");
     const niche = String(cells.niche || "");
 
@@ -132,14 +166,29 @@ export function buildFactsFromCreatorSheets(): OutreachFact[] {
       stage,
       niche,
       contacted: dmSent ? 1 : 0,
-      dms: (dmSent && (channel === "Instagram" || channel === "TikTok" || channel === "X" || channel === "WhatsApp")) ? 1 : 0,
-      emails: (dmSent && (channel === "Email" || channel === "YouTube" || channel === "Podcast" || channel === "LinkedIn" || channel === "Other")) ? 1 : 0,
-      followUps: (stage === "In talks" || stage === "Closed") ? 1 : 0,
+      dms:
+        dmSent &&
+        (channel === "Instagram" ||
+          channel === "TikTok" ||
+          channel === "X" ||
+          channel === "WhatsApp")
+          ? 1
+          : 0,
+      emails:
+        dmSent &&
+        (channel === "Email" ||
+          channel === "YouTube" ||
+          channel === "Podcast" ||
+          channel === "LinkedIn" ||
+          channel === "Other")
+          ? 1
+          : 0,
+      followUps: stage === "In talks" || stage === "Closed" ? 1 : 0,
       replies: replied ? 1 : 0,
       positive: replied ? 1 : 0,
       negative: stage === "Passed" ? 1 : 0,
-      interested: (stage === "In talks" || isClosed) ? 1 : 0,
-      calls: (stage === "In talks" || isClosed) ? 1 : 0,
+      interested: stage === "In talks" || isClosed ? 1 : 0,
+      calls: stage === "In talks" || isClosed ? 1 : 0,
       deals: isClosed ? 1 : 0,
       revenue: dealValue,
     });
@@ -180,7 +229,9 @@ export function getFollowUpFacts(): FollowUpFact[] {
 
   const step0Replies = allRows.filter((r) => {
     const c = r.cells || {};
-    return Boolean(c.replied || c.stage === "Replied" || c.stage === "In talks" || c.stage === "Closed");
+    return Boolean(
+      c.replied || c.stage === "Replied" || c.stage === "In talks" || c.stage === "Closed",
+    );
   }).length;
 
   const step0Positive = allRows.filter((r) => {
@@ -191,7 +242,9 @@ export function getFollowUpFacts(): FollowUpFact[] {
   // Step 1: In-talks & Follow-up discussions
   const step1Sent = allRows.filter((r) => {
     const c = r.cells || {};
-    return Boolean(c.stage === "In talks" || c.stage === "Closed" || (c.replied && c.stage !== "Not contacted"));
+    return Boolean(
+      c.stage === "In talks" || c.stage === "Closed" || (c.replied && c.stage !== "Not contacted"),
+    );
   }).length;
 
   const step1Replies = allRows.filter((r) => {
@@ -247,10 +300,66 @@ export function getTimeSlotFacts(): TimeSlotFact[] {
 
 /* ------------------------------------------------------------------- leads */
 
-const FIRST = ["Mike", "Sarah", "Jordan", "Priya", "Liam", "Nina", "Omar", "Chloe", "Ethan", "Ana", "Marcus", "Yuki", "Dev", "Elena", "Tom", "Grace"];
-const LAST = ["Johnson", "Patel", "Rivera", "Okafor", "Nguyen", "Kowalski", "Haddad", "Bennett", "Silva", "Muller", "Ford", "Tanaka", "Sharma", "Petrova", "Boyle", "Adeyemi"];
-const COMPANY = ["Northwind HVAC", "Loop Retail", "Arcadia Labs", "Vertex Fitness", "Brightline Dental", "Cobalt Studio", "Harbor Logistics", "Nimbus SaaS", "Foundry Homes", "Solstice Media", "Rampart Legal", "Kite Ecommerce"];
-const CITY = ["Austin, TX", "London, UK", "Toronto, CA", "Berlin, DE", "Mumbai, IN", "Sydney, AU", "Chicago, IL", "Lisbon, PT"];
+const FIRST = [
+  "Mike",
+  "Sarah",
+  "Jordan",
+  "Priya",
+  "Liam",
+  "Nina",
+  "Omar",
+  "Chloe",
+  "Ethan",
+  "Ana",
+  "Marcus",
+  "Yuki",
+  "Dev",
+  "Elena",
+  "Tom",
+  "Grace",
+];
+const LAST = [
+  "Johnson",
+  "Patel",
+  "Rivera",
+  "Okafor",
+  "Nguyen",
+  "Kowalski",
+  "Haddad",
+  "Bennett",
+  "Silva",
+  "Muller",
+  "Ford",
+  "Tanaka",
+  "Sharma",
+  "Petrova",
+  "Boyle",
+  "Adeyemi",
+];
+const COMPANY = [
+  "Northwind HVAC",
+  "Loop Retail",
+  "Arcadia Labs",
+  "Vertex Fitness",
+  "Brightline Dental",
+  "Cobalt Studio",
+  "Harbor Logistics",
+  "Nimbus SaaS",
+  "Foundry Homes",
+  "Solstice Media",
+  "Rampart Legal",
+  "Kite Ecommerce",
+];
+const CITY = [
+  "Austin, TX",
+  "London, UK",
+  "Toronto, CA",
+  "Berlin, DE",
+  "Mumbai, IN",
+  "Sydney, AU",
+  "Chicago, IL",
+  "Lisbon, PT",
+];
 
 function buildLeads(): Lead[] {
   const r = rng(8842);
@@ -269,7 +378,9 @@ function buildLeads(): Lead[] {
     created.setUTCDate(created.getUTCDate() - createdOffset);
     const contact = new Date(created);
     contact.setUTCDate(contact.getUTCDate() + Math.floor(r() * Math.min(createdOffset, 20)));
-    const replied = ["Replied", "Positive", "Call Booked", "Negotiating", "Won", "Lost"].includes(status);
+    const replied = ["Replied", "Positive", "Call Booked", "Negotiating", "Won", "Lost"].includes(
+      status,
+    );
     const reply = new Date(contact);
     reply.setUTCDate(reply.getUTCDate() + 1 + Math.floor(r() * 5));
     const owner = pick(r, team);
@@ -331,7 +442,14 @@ export function getLeadActivity(leadId: string): ActivityEvent[] {
   if (!lead) return [];
   const r = rng(Number(leadId.replace(/\D/g, "")) + 91);
   const events: ActivityEvent[] = [
-    { id: `${leadId}_a0`, leadId, kind: "note", label: "Lead added", detail: `Source: ${lead.source}`, at: lead.createdAt || lead.lastContact },
+    {
+      id: `${leadId}_a0`,
+      leadId,
+      kind: "note",
+      label: "Lead added",
+      detail: `Source: ${lead.source}`,
+      at: lead.createdAt || lead.lastContact,
+    },
     {
       id: `${leadId}_a1`,
       leadId,
@@ -362,12 +480,32 @@ export function getLeadActivity(leadId: string): ActivityEvent[] {
     });
   }
   if (["Call Booked", "Negotiating", "Won"].includes(lead.status)) {
-    events.push({ id: `${leadId}_a4`, leadId, kind: "call", label: "Discovery call booked", detail: "30 min, Google Meet", at: lead.lastReply ?? lead.lastContact });
+    events.push({
+      id: `${leadId}_a4`,
+      leadId,
+      kind: "call",
+      label: "Discovery call booked",
+      detail: "30 min, Google Meet",
+      at: lead.lastReply ?? lead.lastContact,
+    });
   }
   if (lead.status === "Won") {
-    events.push({ id: `${leadId}_a5`, leadId, kind: "deal", label: "Deal closed", detail: `$${lead.value.toLocaleString()} contract value`, at: lead.lastReply ?? lead.lastContact });
+    events.push({
+      id: `${leadId}_a5`,
+      leadId,
+      kind: "deal",
+      label: "Deal closed",
+      detail: `$${lead.value.toLocaleString()} contract value`,
+      at: lead.lastReply ?? lead.lastContact,
+    });
   }
-  events.push({ id: `${leadId}_a6`, leadId, kind: "status", label: `Status set to ${lead.status}`, at: lead.lastReply ?? lead.lastContact });
+  events.push({
+    id: `${leadId}_a6`,
+    leadId,
+    kind: "status",
+    label: `Status set to ${lead.status}`,
+    at: lead.lastReply ?? lead.lastContact,
+  });
   return events.sort((a, b) => (a.at < b.at ? 1 : -1));
 }
 
@@ -383,9 +521,19 @@ export interface LiveEvent {
 export function getLiveActivity(): LiveEvent[] {
   return [
     { id: "e1", text: "Alex sent 12 DMs on Instagram", tone: "primary", minutesAgo: 2 },
-    { id: "e2", text: "New reply from Mike Johnson — Northwind HVAC", tone: "positive", minutesAgo: 6 },
+    {
+      id: "e2",
+      text: "New reply from Mike Johnson — Northwind HVAC",
+      tone: "positive",
+      minutesAgo: 6,
+    },
     { id: "e3", text: "Sarah Patel booked a call with Maya", tone: "positive", minutesAgo: 14 },
-    { id: "e4", text: "HVAC Outreach — August reached 1,000 contacts", tone: "neutral", minutesAgo: 28 },
+    {
+      id: "e4",
+      text: "HVAC Outreach — August reached 1,000 contacts",
+      tone: "neutral",
+      minutesAgo: 28,
+    },
     { id: "e5", text: "Rahul sent 34 follow-ups", tone: "primary", minutesAgo: 41 },
     { id: "e6", text: "Deal closed — Kite Ecommerce · $6,400", tone: "positive", minutesAgo: 63 },
     { id: "e7", text: "Gmail sync completed · 218 threads", tone: "neutral", minutesAgo: 96 },
@@ -397,7 +545,9 @@ export function getLiveActivity(): LiveEvent[] {
 export const memberById = (id: string) => team.find((m) => m.id === id);
 export const campaignById = (id: string) => campaigns.find((c) => c.id === id);
 
-export const statusTone = (status: LeadStatus): "neutral" | "primary" | "positive" | "negative" | "warning" => {
+export const statusTone = (
+  status: LeadStatus,
+): "neutral" | "primary" | "positive" | "negative" | "warning" => {
   switch (status) {
     case "Won":
     case "Positive":

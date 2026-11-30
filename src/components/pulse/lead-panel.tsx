@@ -26,8 +26,17 @@ export function LeadPanel({ lead, onClose }: { lead: Lead; onClose: () => void }
   const campaign = campaignById(lead.campaignId);
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-label={`${lead.name} details`}>
-      <button type="button" className="flex-1 bg-background/70 backdrop-blur-sm" aria-label="Close panel" onClick={onClose} />
+    <div
+      className="fixed inset-0 z-40 flex justify-end"
+      role="dialog"
+      aria-label={`${lead.name} details`}
+    >
+      <button
+        type="button"
+        className="flex-1 bg-background/70 backdrop-blur-sm"
+        aria-label="Close panel"
+        onClick={onClose}
+      />
       <aside className="flex h-full w-full max-w-[440px] flex-col border-l border-border bg-surface shadow-lift rise">
         <header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0">
@@ -77,7 +86,9 @@ export function LeadPanel({ lead, onClose }: { lead: Lead; onClose: () => void }
                       <Icon className="size-2 text-muted-foreground" aria-hidden />
                     </span>
                     <p className="text-sm">{event.label}</p>
-                    {event.detail ? <p className="text-xs text-muted-foreground">{event.detail}</p> : null}
+                    {event.detail ? (
+                      <p className="text-xs text-muted-foreground">{event.detail}</p>
+                    ) : null}
                     <p className="num mt-0.5 text-[11px] text-muted-foreground/70">{event.at}</p>
                   </li>
                 );

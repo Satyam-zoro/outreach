@@ -35,17 +35,26 @@ export function KpiCard({
       )}
     >
       {emphasis === "primary" ? (
-        <span className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-primary to-transparent opacity-70" aria-hidden />
+        <span
+          className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-primary to-transparent opacity-70"
+          aria-hidden
+        />
       ) : null}
       <header className="flex items-baseline justify-between gap-2">
-        <h3 className="text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">{label}</h3>
+        <h3 className="text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">
+          {label}
+        </h3>
         {delta !== undefined ? <DeltaBadge value={delta} invert={invertDelta} /> : null}
       </header>
       <div>
         <p
           className={cn(
             "stat",
-            emphasis === "primary" ? "text-[1.9rem] xl:text-[2.3rem]" : emphasis === "quiet" ? "text-2xl" : "text-[1.6rem] xl:text-3xl",
+            emphasis === "primary"
+              ? "text-[1.9rem] xl:text-[2.3rem]"
+              : emphasis === "quiet"
+                ? "text-2xl"
+                : "text-[1.6rem] xl:text-3xl",
           )}
         >
           <CountUp value={value} {...(format ? { format } : {})} />

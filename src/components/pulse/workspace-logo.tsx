@@ -101,7 +101,11 @@ export function WorkspaceLogo({
   }[size];
 
   return (
-    <div className="relative inline-block">
+    <div
+      className="relative inline-block"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
       <input
         ref={fileInputRef}
         type="file"
@@ -115,8 +119,6 @@ export function WorkspaceLogo({
         type="button"
         disabled={!editable}
         onClick={() => editable && fileInputRef.current?.click()}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
         className={cn(
           "group relative flex items-center justify-center overflow-hidden rounded-lg border transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2",
           logoUrl
@@ -126,7 +128,13 @@ export function WorkspaceLogo({
           editable ? "cursor-pointer" : "cursor-default",
           className,
         )}
-        title={editable ? (logoUrl ? "Click to change workspace logo" : "Click to upload workspace logo") : "Workspace logo"}
+        title={
+          editable
+            ? logoUrl
+              ? "Click to change workspace logo"
+              : "Click to upload workspace logo"
+            : "Workspace logo"
+        }
       >
         {logoUrl ? (
           <>

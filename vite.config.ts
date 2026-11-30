@@ -22,7 +22,9 @@ export default defineConfig({
               if (queryPath) {
                 return queryPath.startsWith("/") ? queryPath : `/${queryPath}`;
               }
-            } catch {}
+            } catch {
+              // Ignore URL parse error and fallback to path replacement
+            }
             return urlPath.replace(/^\/api\/notion/, "") || "/";
           },
         },

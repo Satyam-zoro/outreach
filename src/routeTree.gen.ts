@@ -24,6 +24,8 @@ import { Route as ShellAnalyticsRepliesRouteImport } from './routes/_shell.analy
 import { Route as ShellAnalyticsRevenueRouteImport } from './routes/_shell.analytics.revenue'
 import { Route as ShellCreatorsLongRouteImport } from './routes/_shell.creators.long'
 import { Route as ShellCreatorsShortRouteImport } from './routes/_shell.creators.short'
+import { Route as ShellFundsLedgerRouteImport } from './routes/_shell.funds.ledger'
+import { Route as ShellFundsPoolsRouteImport } from './routes/_shell.funds.pools'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -100,6 +102,16 @@ const ShellCreatorsShortRoute = ShellCreatorsShortRouteImport.update({
   path: '/creators/short',
   getParentRoute: () => ShellRoute,
 } as any)
+const ShellFundsLedgerRoute = ShellFundsLedgerRouteImport.update({
+  id: '/funds/ledger',
+  path: '/funds/ledger',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellFundsPoolsRoute = ShellFundsPoolsRouteImport.update({
+  id: '/funds/pools',
+  path: '/funds/pools',
+  getParentRoute: () => ShellRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -116,6 +128,8 @@ export interface FileRoutesByFullPath {
   '/analytics/revenue': typeof ShellAnalyticsRevenueRoute
   '/creators/long': typeof ShellCreatorsLongRoute
   '/creators/short': typeof ShellCreatorsShortRoute
+  '/funds/ledger': typeof ShellFundsLedgerRoute
+  '/funds/pools': typeof ShellFundsPoolsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -132,6 +146,8 @@ export interface FileRoutesByTo {
   '/analytics/revenue': typeof ShellAnalyticsRevenueRoute
   '/creators/long': typeof ShellCreatorsLongRoute
   '/creators/short': typeof ShellCreatorsShortRoute
+  '/funds/ledger': typeof ShellFundsLedgerRoute
+  '/funds/pools': typeof ShellFundsPoolsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -150,6 +166,8 @@ export interface FileRoutesById {
   '/_shell/analytics/revenue': typeof ShellAnalyticsRevenueRoute
   '/_shell/creators/long': typeof ShellCreatorsLongRoute
   '/_shell/creators/short': typeof ShellCreatorsShortRoute
+  '/_shell/funds/ledger': typeof ShellFundsLedgerRoute
+  '/_shell/funds/pools': typeof ShellFundsPoolsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -168,6 +186,8 @@ export interface FileRouteTypes {
     | '/analytics/revenue'
     | '/creators/long'
     | '/creators/short'
+    | '/funds/ledger'
+    | '/funds/pools'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -184,6 +204,8 @@ export interface FileRouteTypes {
     | '/analytics/revenue'
     | '/creators/long'
     | '/creators/short'
+    | '/funds/ledger'
+    | '/funds/pools'
   id:
     | '__root__'
     | '/'
@@ -201,6 +223,8 @@ export interface FileRouteTypes {
     | '/_shell/analytics/revenue'
     | '/_shell/creators/long'
     | '/_shell/creators/short'
+    | '/_shell/funds/ledger'
+    | '/_shell/funds/pools'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -315,6 +339,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellCreatorsShortRouteImport
       parentRoute: typeof ShellRoute
     }
+    '/_shell/funds/ledger': {
+      id: '/_shell/funds/ledger'
+      path: '/funds/ledger'
+      fullPath: '/funds/ledger'
+      preLoaderRoute: typeof ShellFundsLedgerRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/funds/pools': {
+      id: '/_shell/funds/pools'
+      path: '/funds/pools'
+      fullPath: '/funds/pools'
+      preLoaderRoute: typeof ShellFundsPoolsRouteImport
+      parentRoute: typeof ShellRoute
+    }
   }
 }
 
@@ -332,6 +370,8 @@ interface ShellRouteChildren {
   ShellAnalyticsRevenueRoute: typeof ShellAnalyticsRevenueRoute
   ShellCreatorsLongRoute: typeof ShellCreatorsLongRoute
   ShellCreatorsShortRoute: typeof ShellCreatorsShortRoute
+  ShellFundsLedgerRoute: typeof ShellFundsLedgerRoute
+  ShellFundsPoolsRoute: typeof ShellFundsPoolsRoute
 }
 
 const ShellRouteChildren: ShellRouteChildren = {
@@ -348,6 +388,8 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellAnalyticsRevenueRoute: ShellAnalyticsRevenueRoute,
   ShellCreatorsLongRoute: ShellCreatorsLongRoute,
   ShellCreatorsShortRoute: ShellCreatorsShortRoute,
+  ShellFundsLedgerRoute: ShellFundsLedgerRoute,
+  ShellFundsPoolsRoute: ShellFundsPoolsRoute,
 }
 
 const ShellRouteWithChildren = ShellRoute._addFileChildren(ShellRouteChildren)

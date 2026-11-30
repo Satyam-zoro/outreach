@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Clapperboard, Database, FileSpreadsheet, RefreshCw, Table2, Upload, Video } from "lucide-react";
+import {
+  Check,
+  Clapperboard,
+  Database,
+  FileSpreadsheet,
+  RefreshCw,
+  Table2,
+  Upload,
+  Video,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -23,10 +32,14 @@ export const Route = createFileRoute("/_shell/integrations")({
       { title: "Integrations & Import — PULSE" },
       {
         name: "description",
-        content: "Connect Notion, Instagram, Gmail, LinkedIn, WhatsApp, Slack, HubSpot and Google Sheets, or import outreach history from CSV.",
+        content:
+          "Connect Notion, Instagram, Gmail, LinkedIn, WhatsApp, Slack, HubSpot and Google Sheets, or import outreach history from CSV.",
       },
       { property: "og:title", content: "Integrations & Import — PULSE" },
-      { property: "og:description", content: "Bring every outreach channel into one analytics layer." },
+      {
+        property: "og:description",
+        content: "Bring every outreach channel into one analytics layer.",
+      },
     ],
   }),
   component: IntegrationsPage,
@@ -41,15 +54,69 @@ interface Integration {
 }
 
 const initial: Integration[] = [
-  { id: "notion", name: "Notion", description: "Sync Short-Form & Long-Form creator databases directly.", connected: true, sync: "Active Notion API" },
-  { id: "instagram", name: "Instagram", description: "DM volume, replies and thread status.", connected: false, sync: "Not connected" },
-  { id: "gmail", name: "Gmail", description: "Sent mail, replies and thread threading.", connected: false, sync: "Not connected" },
-  { id: "sheets", name: "Google Sheets", description: "Two-way sync for lead lists.", connected: false, sync: "Not connected" },
-  { id: "linkedin", name: "LinkedIn", description: "Connection requests and InMail replies.", connected: false, sync: "Not connected" },
-  { id: "whatsapp", name: "WhatsApp", description: "Business API message events.", connected: false, sync: "Not connected" },
-  { id: "slack", name: "Slack", description: "Reply and deal alerts in channel.", connected: false, sync: "Not connected" },
-  { id: "hubspot", name: "HubSpot", description: "Deal and contact enrichment.", connected: false, sync: "Not connected" },
-  { id: "csv", name: "CSV", description: "One-off historical imports.", connected: true, sync: "Ready for upload" },
+  {
+    id: "notion",
+    name: "Notion",
+    description: "Sync Short-Form & Long-Form creator databases directly.",
+    connected: true,
+    sync: "Active Notion API",
+  },
+  {
+    id: "instagram",
+    name: "Instagram",
+    description: "DM volume, replies and thread status.",
+    connected: false,
+    sync: "Not connected",
+  },
+  {
+    id: "gmail",
+    name: "Gmail",
+    description: "Sent mail, replies and thread threading.",
+    connected: false,
+    sync: "Not connected",
+  },
+  {
+    id: "sheets",
+    name: "Google Sheets",
+    description: "Two-way sync for lead lists.",
+    connected: false,
+    sync: "Not connected",
+  },
+  {
+    id: "linkedin",
+    name: "LinkedIn",
+    description: "Connection requests and InMail replies.",
+    connected: false,
+    sync: "Not connected",
+  },
+  {
+    id: "whatsapp",
+    name: "WhatsApp",
+    description: "Business API message events.",
+    connected: false,
+    sync: "Not connected",
+  },
+  {
+    id: "slack",
+    name: "Slack",
+    description: "Reply and deal alerts in channel.",
+    connected: false,
+    sync: "Not connected",
+  },
+  {
+    id: "hubspot",
+    name: "HubSpot",
+    description: "Deal and contact enrichment.",
+    connected: false,
+    sync: "Not connected",
+  },
+  {
+    id: "csv",
+    name: "CSV",
+    description: "One-off historical imports.",
+    connected: true,
+    sync: "Ready for upload",
+  },
 ];
 
 const CSV_COLUMNS = [
@@ -212,7 +279,10 @@ function IntegrationsPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <PageIntro title="Integrations" subtitle="Connect Notion, your outreach channels, or import CSV history." />
+      <PageIntro
+        title="Integrations"
+        subtitle="Connect Notion, your outreach channels, or import CSV history."
+      />
 
       {/* Notion Dual Database Sync Box */}
       <Reveal>
@@ -222,7 +292,9 @@ function IntegrationsPage() {
         >
           <div className="space-y-4 pt-2">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Notion API Key / Token</label>
+              <label className="text-xs font-medium text-muted-foreground">
+                Notion API Key / Token
+              </label>
               <Input
                 type="password"
                 placeholder="ntn_..."
@@ -273,7 +345,8 @@ function IntegrationsPage() {
                 <Database className="size-4 text-primary" />
                 {syncedCount !== null ? (
                   <span>
-                    Active: <strong className="text-foreground">{syncedCount} total leads</strong> synced across Short &amp; Long form
+                    Active: <strong className="text-foreground">{syncedCount} total leads</strong>{" "}
+                    synced across Short &amp; Long form
                     {lastSync ? ` (${new Date(lastSync).toLocaleTimeString()})` : ""}
                   </span>
                 ) : (
@@ -310,7 +383,12 @@ function IntegrationsPage() {
                 >
                   {isAligning ? "Updating Notion Headings..." : "Align Notion Column Headings"}
                 </Button>
-                <Button size="sm" className="gap-2 text-xs" onClick={handleSyncNotion} disabled={isSyncing}>
+                <Button
+                  size="sm"
+                  className="gap-2 text-xs"
+                  onClick={handleSyncNotion}
+                  disabled={isSyncing}
+                >
                   <RefreshCw className={`size-3.5 ${isSyncing ? "animate-spin" : ""}`} />
                   {isSyncing ? "Syncing Notion Databases..." : "Sync Notion Databases"}
                 </Button>
@@ -355,7 +433,11 @@ function IntegrationsPage() {
                   setItems((list) =>
                     list.map((x) =>
                       x.id === item.id
-                        ? { ...x, connected: !x.connected, sync: x.connected ? "Not connected" : "Synced just now" }
+                        ? {
+                            ...x,
+                            connected: !x.connected,
+                            sync: x.connected ? "Not connected" : "Synced just now",
+                          }
                         : x,
                     ),
                   )
@@ -369,7 +451,10 @@ function IntegrationsPage() {
       </div>
 
       <Reveal>
-        <Panel title="Import from CSV" description="Drag a file in, map the columns, review the preview, then import.">
+        <Panel
+          title="Import from CSV"
+          description="Drag a file in, map the columns, review the preview, then import."
+        >
           <div
             onDragOver={(e) => {
               e.preventDefault();
@@ -388,7 +473,12 @@ function IntegrationsPage() {
             <Upload className="size-5 text-muted-foreground" aria-hidden />
             <p className="text-sm font-medium">Drop your outreach export here</p>
             <p className="text-xs text-muted-foreground">CSV up to 20MB · UTF-8</p>
-            <Button variant="outline" size="sm" className="mt-2 border-border bg-background text-xs" onClick={() => setStaged(true)}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-2 border-border bg-background text-xs"
+              onClick={() => setStaged(true)}
+            >
               Choose file
             </Button>
           </div>
@@ -402,7 +492,10 @@ function IntegrationsPage() {
                 </h3>
                 <ul className="divide-y divide-border rounded-lg border border-border">
                   {CSV_COLUMNS.map(([from, to]) => (
-                    <li key={from} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                    <li
+                      key={from}
+                      className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
+                    >
                       <span className="num text-muted-foreground">{from}</span>
                       <span className="text-muted-foreground">→</span>
                       <span className="font-medium">{to}</span>
@@ -439,7 +532,11 @@ function IntegrationsPage() {
                     </tbody>
                   </table>
                 </div>
-                <Button size="sm" className="text-xs" onClick={() => toast.success("1,248 rows queued for import")}>
+                <Button
+                  size="sm"
+                  className="text-xs"
+                  onClick={() => toast.success("1,248 rows queued for import")}
+                >
                   Import 1,248 rows
                 </Button>
               </div>

@@ -44,7 +44,8 @@ export const Route = createFileRoute("/")({
 function useSnapshot() {
   const all = getFacts();
   const todayStr = new Date().toISOString().slice(0, 10);
-  const cutoff = (all.length > 0 && all[Math.max(0, all.length - 6 * 60)]?.date) || all[0]?.date || todayStr;
+  const cutoff =
+    (all.length > 0 && all[Math.max(0, all.length - 6 * 60)]?.date) || all[0]?.date || todayStr;
   const facts = all.filter((f) => f.date >= cutoff);
   const totals = sum(facts);
   const prior = sum(all.filter((f) => f.date < cutoff).slice(-facts.length));
@@ -56,7 +57,15 @@ function useSnapshot() {
   };
 }
 
-function SectionHeading({ eyebrow, title, body }: { eyebrow: string; title: string; body: string }) {
+function SectionHeading({
+  eyebrow,
+  title,
+  body,
+}: {
+  eyebrow: string;
+  title: string;
+  body: string;
+}) {
   return (
     <div className="max-w-2xl">
       <p className="text-[11px] font-medium tracking-[0.2em] text-primary uppercase">{eyebrow}</p>
@@ -76,10 +85,25 @@ function LandingPage() {
       <header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[1180px] items-center gap-4 px-5">
           <span className="text-sm font-semibold tracking-[0.2em] uppercase">Pulse</span>
-          <nav className="ml-auto flex items-center gap-5 text-xs text-muted-foreground" aria-label="Landing">
-            <a href="#funnel" className="hidden transition-colors hover:text-foreground sm:inline">Funnel</a>
-            <a href="#channels" className="hidden transition-colors hover:text-foreground sm:inline">Channels</a>
-            <a href="#intelligence" className="hidden transition-colors hover:text-foreground sm:inline">Intelligence</a>
+          <nav
+            className="ml-auto flex items-center gap-5 text-xs text-muted-foreground"
+            aria-label="Landing"
+          >
+            <a href="#funnel" className="hidden transition-colors hover:text-foreground sm:inline">
+              Funnel
+            </a>
+            <a
+              href="#channels"
+              className="hidden transition-colors hover:text-foreground sm:inline"
+            >
+              Channels
+            </a>
+            <a
+              href="#intelligence"
+              className="hidden transition-colors hover:text-foreground sm:inline"
+            >
+              Intelligence
+            </a>
             <Button asChild size="sm" className="text-xs">
               <Link to="/dashboard">
                 Open dashboard
@@ -93,7 +117,10 @@ function LandingPage() {
       <main>
         {/* Hero */}
         <section className="relative overflow-hidden border-b border-border">
-          <span className="pointer-events-none absolute inset-0 hairline-grid opacity-40" aria-hidden />
+          <span
+            className="pointer-events-none absolute inset-0 hairline-grid opacity-40"
+            aria-hidden
+          />
           <span
             className="pointer-events-none absolute -top-40 left-1/2 h-96 w-[720px] -translate-x-1/2 rounded-full opacity-25 blur-3xl"
             style={{ background: "radial-gradient(circle, var(--primary), transparent 70%)" }}
@@ -109,8 +136,8 @@ function LandingPage() {
               is doing.
             </h1>
             <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Turn every message, reply and conversion into actionable intelligence — volume, reply quality, stage-by-stage
-              conversion and revenue, in one dense, fast interface.
+              Turn every message, reply and conversion into actionable intelligence — volume, reply
+              quality, stage-by-stage conversion and revenue, in one dense, fast interface.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Button asChild>
@@ -132,7 +159,9 @@ function LandingPage() {
                 ["Revenue attributed", money(totals.revenue, { compact: true })],
               ].map(([label, value]) => (
                 <div key={label}>
-                  <dt className="text-[11px] tracking-[0.12em] text-muted-foreground uppercase">{label}</dt>
+                  <dt className="text-[11px] tracking-[0.12em] text-muted-foreground uppercase">
+                    {label}
+                  </dt>
                   <dd className="stat mt-2 text-2xl">{value}</dd>
                 </div>
               ))}
@@ -224,7 +253,10 @@ function LandingPage() {
               </ul>
             </div>
             <Reveal>
-              <Panel title="Revenue by team member" description="Sorted by closed-won contribution.">
+              <Panel
+                title="Revenue by team member"
+                description="Sorted by closed-won contribution."
+              >
                 <BreakdownTable rows={teamRows} labelHeader="Member" rank />
               </Panel>
             </Reveal>
@@ -241,9 +273,18 @@ function LandingPage() {
             />
             <div className="mt-8 grid gap-3 md:grid-cols-3">
               {[
-                ["Follow-up #2 converts best at 18.3%", "Reply rate declines after the third touch — three is your efficient frontier."],
-                ["Instagram produced 42% more positive replies", "On 18% fewer messages. Quality moved, not volume."],
-                ["Tuesday 4–6 PM is your peak window", "Reply rate runs 31% above your all-hours average."],
+                [
+                  "Follow-up #2 converts best at 18.3%",
+                  "Reply rate declines after the third touch — three is your efficient frontier.",
+                ],
+                [
+                  "Instagram produced 42% more positive replies",
+                  "On 18% fewer messages. Quality moved, not volume.",
+                ],
+                [
+                  "Tuesday 4–6 PM is your peak window",
+                  "Reply rate runs 31% above your all-hours average.",
+                ],
               ].map(([title, body]) => (
                 <Reveal key={title}>
                   <article className="panel h-full space-y-2 p-5">
@@ -262,7 +303,9 @@ function LandingPage() {
         {/* CTA */}
         <section>
           <div className="mx-auto max-w-[1180px] px-5 py-20 text-center">
-            <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Stop guessing what outreach is working.</h2>
+            <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+              Stop guessing what outreach is working.
+            </h2>
             <p className="mx-auto mt-3 max-w-lg text-sm text-muted-foreground">
               Open the dashboard and read your entire outreach operation in about thirty seconds.
             </p>
