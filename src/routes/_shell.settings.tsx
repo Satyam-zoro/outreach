@@ -5,6 +5,7 @@ import {
   Database,
   Eye,
   EyeOff,
+  FolderTree,
   GripVertical,
   Landmark,
   RefreshCw,
@@ -81,6 +82,7 @@ function SettingsPage() {
   const [shortDbId, setShortDbId] = useState("");
   const [longDbId, setLongDbId] = useState("");
   const [fundsDbId, setFundsDbId] = useState("");
+  const [amethystPageId, setAmethystPageId] = useState("");
   const [autoSync, setAutoSync] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isAligning, setIsAligning] = useState(false);
@@ -111,6 +113,7 @@ function SettingsPage() {
     setShortDbId(config.shortDbId);
     setLongDbId(config.longDbId);
     setFundsDbId(config.fundsDbId || "");
+    setAmethystPageId(config.amethystPageId || "");
     setAutoSync(config.autoSync ?? true);
     setLastSync(getLastSyncTime());
     readSyncCounts();
@@ -135,6 +138,7 @@ function SettingsPage() {
     shortDbId: shortDbId.trim(),
     longDbId: longDbId.trim(),
     fundsDbId: fundsDbId.trim(),
+    amethystPageId: amethystPageId.trim(),
     autoSync: overrideAutoSync ?? autoSync,
   });
 
@@ -409,7 +413,7 @@ function SettingsPage() {
               </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
               <div className="space-y-2 rounded-lg border border-border bg-surface p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-semibold">
@@ -433,6 +437,7 @@ function SettingsPage() {
                       shortDbId: e.target.value.trim(),
                       longDbId: longDbId.trim(),
                       fundsDbId: fundsDbId.trim(),
+                      amethystPageId: amethystPageId.trim(),
                       autoSync,
                     });
                   }}
@@ -466,6 +471,7 @@ function SettingsPage() {
                       shortDbId: shortDbId.trim(),
                       longDbId: e.target.value.trim(),
                       fundsDbId: fundsDbId.trim(),
+                      amethystPageId: amethystPageId.trim(),
                       autoSync,
                     });
                   }}
@@ -494,6 +500,7 @@ function SettingsPage() {
                       shortDbId: shortDbId.trim(),
                       longDbId: longDbId.trim(),
                       fundsDbId: e.target.value.trim(),
+                      amethystPageId: amethystPageId.trim(),
                       autoSync,
                     });
                   }}
@@ -501,6 +508,35 @@ function SettingsPage() {
                 />
                 <p className="text-[11px] text-muted-foreground">
                   2-way synced with <strong>Pools</strong> &amp; <strong>Ledger</strong>.
+                </p>
+              </div>
+
+              <div className="space-y-2 rounded-lg border border-border bg-surface p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold">
+                    <FolderTree className="size-4 text-insight" />
+                    <span>Amethyst Workspace</span>
+                  </div>
+                </div>
+                <Input
+                  type="text"
+                  placeholder="Amethyst Root Page ID"
+                  value={amethystPageId}
+                  onChange={(e) => {
+                    setAmethystPageId(e.target.value);
+                    saveNotionConfig({
+                      apiKey: notionApiKey.trim(),
+                      shortDbId: shortDbId.trim(),
+                      longDbId: longDbId.trim(),
+                      fundsDbId: fundsDbId.trim(),
+                      amethystPageId: e.target.value.trim(),
+                      autoSync,
+                    });
+                  }}
+                  className="bg-background font-mono text-xs"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  2-way synced with <strong>Amethyst</strong> months &amp; clients.
                 </p>
               </div>
             </div>

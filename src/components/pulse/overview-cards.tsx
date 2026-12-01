@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Sparkles } from "lucide-react";
-import { Area, AreaChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 
 import { CountUp, DeltaBadge, Dot } from "@/components/pulse/primitives";
 import { useCardRange, type CardPreset } from "@/components/pulse/card-range";
@@ -19,6 +19,11 @@ import {
   pct,
 } from "@/lib/pulse/analytics";
 import { useFilters } from "@/lib/pulse/filters";
+import {
+  getStoredAmethystFinance,
+  syncAmethystFinanceSummary,
+  type AmethystFinanceSummary,
+} from "@/lib/pulse/notion";
 import type { Channel } from "@/lib/pulse/types";
 import { cn } from "@/lib/utils";
 
@@ -259,52 +264,100 @@ export function ConversionCard() {
 /* ---------------------------------------------------------------- revenue */
 
 export function RevenueCard() {
-  const { facts, totals, previousTotals, control, preset } = useCardRange("30d");
-  const series = getSeries(facts, granularityFor(preset));
+  const [finance, setFinance] = useState<AmethystFinanceSummary | null>(null);
+  const [selectedMonth, setSelectedMonth] = useState<string>("all");
+
+  useEffect(() => {
+    const cached = getStoredAmethystFinance();
+    if (cached) {
+      setFinance(cached);
+      const ageMs = cached.lastSynced ? Date.now() - new Date(cached.lastSynced).getTime() : Infinity;
+      if (ageMs < 60_000) return; // Skip auto-sync if synced within the last 60s
+    }
+    void syncAmethystFinanceSummary()
+      .then((res) => setFinance(res))
+      .catch(() => {});
+  }, []);
+
+  const months = finance?.months ?? [];
+  const activeMonth =
+    selectedMonth === "all" ? null : months.find((m) => m.month === selectedMonth) ?? null;
+
+  const rev = activeMonth ? activeMonth.revenue : (finance?.totalRevenue ?? 0);
+  const exp = activeMonth ? activeMonth.expenses : (finance?.totalExpenses ?? 0);
+  const net = activeMonth ? activeMonth.net : (finance?.netProfit ?? 0);
 
   return (
     <OverviewCard
-      title="Revenue"
-      action={control}
-      footer={<CardLink to="/analytics/revenue">See revenue report</CardLink>}
+      title="Revenue & Expenses"
+      action={
+        <select
+          value={selectedMonth}
+          onChange={(e) => setSelectedMonth(e.target.value)}
+          aria-label="Select month for revenue and expenses"
+          className="h-7 rounded-md border border-border bg-surface px-2 text-[11px] font-medium text-foreground focus:outline-none"
+        >
+          <option value="all">All Months</option>
+          {months.map((m) => (
+            <option key={m.month} value={m.month}>
+              {m.month}
+            </option>
+          ))}
+        </select>
+      }
+      footer={<CardLink to="/analytics/revenue">See revenue &amp; expenses report</CardLink>}
     >
-      <p className="stat text-[1.75rem]">
-        <CountUp value={totals.revenue} format={(v) => money(v, { compact: true })} />
-      </p>
-      <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-        <DeltaBadge value={delta(totals.revenue, previousTotals.revenue)} />
-        <span>closed-won value</span>
+      <div className="grid grid-cols-3 gap-2">
+        <div className="rounded-lg border border-border bg-surface px-2.5 py-2">
+          <p className="text-[10px] font-medium text-muted-foreground uppercase">Revenue</p>
+          <p className="num mt-0.5 text-sm font-semibold text-positive">
+            {money(rev, { compact: true })}
+          </p>
+        </div>
+        <div className="rounded-lg border border-border bg-surface px-2.5 py-2">
+          <p className="text-[10px] font-medium text-muted-foreground uppercase">Expenses</p>
+          <p className="num mt-0.5 text-sm font-semibold text-negative">
+            {money(exp, { compact: true })}
+          </p>
+        </div>
+        <div className="rounded-lg border border-border bg-surface px-2.5 py-2">
+          <p className="text-[10px] font-medium text-muted-foreground uppercase">Net</p>
+          <p className="num mt-0.5 text-sm font-semibold text-foreground">
+            {money(net, { compact: true })}
+          </p>
+        </div>
       </div>
-      <div className="mt-3 h-[112px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={series} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
-            <defs>
-              <linearGradient id="revFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0.02} />
-              </linearGradient>
-            </defs>
-            <Tooltip
-              contentStyle={{
-                background: "var(--popover)",
-                border: "1px solid var(--border)",
-                borderRadius: 8,
-                fontSize: 12,
-                color: "var(--popover-foreground)",
-              }}
-              labelFormatter={(l) => String(l)}
-              formatter={(v: number) => [money(v), "Revenue"]}
-            />
-            <Area
-              type="monotone"
-              dataKey="revenue"
-              stroke="var(--chart-1)"
-              strokeWidth={2}
-              fill="url(#revFill)"
-              dot={false}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
+
+      <div className="mt-3 h-[96px]">
+        {months.length > 0 ? (
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={months} margin={{ top: 4, right: 2, bottom: 0, left: 2 }}>
+              <XAxis
+                dataKey="month"
+                tick={{ fill: "var(--muted-foreground)", fontSize: 9 }}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={(v: string) => v.slice(0, 3)}
+              />
+              <Tooltip
+                contentStyle={{
+                  background: "var(--popover)",
+                  border: "1px solid var(--border)",
+                  borderRadius: 8,
+                  fontSize: 11,
+                  color: "var(--popover-foreground)",
+                }}
+                formatter={(v: number, n: string) => [money(v), n]}
+              />
+              <Bar dataKey="revenue" name="Revenue" fill="#34d399" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="expenses" name="Expenses" fill="#fb7185" radius={[3, 3, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+            Click &ldquo;Sync Notion Finance&rdquo; in Revenue tab to load monthly data.
+          </div>
+        )}
       </div>
     </OverviewCard>
   );

@@ -10,6 +10,7 @@ export interface NotionConfig {
   shortDbId: string; // Database ID for Short-Form creators
   longDbId: string; // Database ID for Long-Form creators
   fundsDbId?: string; // Database ID for Funds & Ledger
+  amethystPageId?: string; // Root Page ID for Amethyst workspace
   autoSync?: boolean;
 }
 
@@ -48,6 +49,11 @@ export const DEFAULT_FUNDS_DB_ID =
   (typeof import.meta !== "undefined" &&
     (import.meta.env?.["VITE_NOTION_FUNDS_DB_ID"] || import.meta.env?.["NOTION_FUNDS_DB_ID"])) ||
   "428e1c55-a63e-801e-9c25-e3d8d9d25fea";
+export const DEFAULT_AMETHYST_PAGE_ID =
+  (typeof import.meta !== "undefined" &&
+    (import.meta.env?.["VITE_NOTION_AMETHYST_PAGE_ID"] ||
+      import.meta.env?.["NOTION_AMETHYST_PAGE_ID"])) ||
+  "08fe1c55-a63e-8128-97ff-0003439ec238";
 
 export function extractNotionDatabaseId(input: string): string {
   if (!input) return "";
@@ -68,6 +74,7 @@ export function getStoredNotionConfig(): NotionConfig {
     shortDbId: DEFAULT_SHORT_DB_ID,
     longDbId: DEFAULT_LONG_DB_ID,
     fundsDbId: DEFAULT_FUNDS_DB_ID,
+    amethystPageId: DEFAULT_AMETHYST_PAGE_ID,
     autoSync: true,
   };
   if (typeof window === "undefined") return fallback;
@@ -80,6 +87,7 @@ export function getStoredNotionConfig(): NotionConfig {
         shortDbId: parsed.shortDbId || (parsed as any).databaseId || DEFAULT_SHORT_DB_ID,
         longDbId: parsed.longDbId || DEFAULT_LONG_DB_ID,
         fundsDbId: parsed.fundsDbId ?? DEFAULT_FUNDS_DB_ID,
+        amethystPageId: parsed.amethystPageId ?? DEFAULT_AMETHYST_PAGE_ID,
         autoSync: parsed.autoSync ?? true,
       };
     }
@@ -495,9 +503,115 @@ function parseNotionPageToSheetRow(page: any, kind: "short" | "long", index: num
  * Unified Notion API Fetch Helper
  * Tries local server proxy (/api/notion), direct Notion API, and CORS proxy fallbacks.
  */
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs = 12000,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function performNotionFetch(
+  normalizedPath: string,
+  options: { method: "GET" | "POST" | "PATCH" | "DELETE"; body?: any; apiKey?: string },
+  headers: Record<string, string>,
+  bodyStr: string | undefined,
+): Promise<{ ok: boolean; status: number; data?: any; errorText?: string }> {
+  // 1. Try Vercel Serverless / Edge Function (/api/notion?path=...)
+  try {
+    const res = await fetchWithTimeout(
+      `/api/notion?path=${encodeURIComponent(normalizedPath)}`,
+      {
+        method: options.method,
+        headers,
+        body: bodyStr || null,
+      },
+    );
+    if (res.ok) {
+      const data = await res.json();
+      return { ok: true, status: res.status, data };
+    }
+    const errText = await res.text();
+    if (res.status !== 404 && res.status !== 405) {
+      return { ok: false, status: res.status, errorText: errText };
+    }
+  } catch {}
+
+  // 2. Try local server proxy (/api/notion/...)
+  try {
+    const res = await fetchWithTimeout(`/api/notion${normalizedPath}`, {
+      method: options.method,
+      headers,
+      body: bodyStr || null,
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return { ok: true, status: res.status, data };
+    }
+    const errText = await res.text();
+    if (res.status !== 404 && res.status !== 405) {
+      return { ok: false, status: res.status, errorText: errText };
+    }
+  } catch {}
+
+  // 3. Direct Notion API
+  try {
+    const res = await fetchWithTimeout(`https://api.notion.com/v1${normalizedPath}`, {
+      method: options.method,
+      headers,
+      body: bodyStr || null,
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return { ok: true, status: res.status, data };
+    }
+    const errText = await res.text();
+    return { ok: false, status: res.status, errorText: errText };
+  } catch {}
+
+  // 4. CORS Proxy Fallback #1
+  try {
+    const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(`https://api.notion.com/v1${normalizedPath}`)}`;
+    const res = await fetchWithTimeout(proxyUrl, {
+      method: options.method,
+      headers,
+      body: bodyStr || null,
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return { ok: true, status: res.status, data };
+    }
+  } catch {}
+
+  // 5. CORS Proxy Fallback #2
+  try {
+    const target = `https://api.notion.com/v1${normalizedPath}`;
+    const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`;
+    const res = await fetchWithTimeout(proxyUrl, {
+      method: options.method,
+      headers,
+      body: bodyStr || null,
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return { ok: true, status: res.status, data };
+    }
+    const errText = await res.text();
+    return { ok: false, status: res.status, errorText: errText };
+  } catch (err: any) {
+    return { ok: false, status: 500, errorText: err.message || String(err) };
+  }
+}
+
 export async function callNotionApi(
   path: string,
-  options: { method: "GET" | "POST" | "PATCH"; body?: any; apiKey?: string },
+  options: { method: "GET" | "POST" | "PATCH" | "DELETE"; body?: any; apiKey?: string },
 ): Promise<{ ok: boolean; status: number; data?: any; errorText?: string }> {
   const config = getStoredNotionConfig();
   const apiKey = (options.apiKey || config.apiKey || DEFAULT_NOTION_API_KEY).trim();
@@ -520,87 +634,15 @@ export async function callNotionApi(
   const bodyStr = options.body ? JSON.stringify(options.body) : undefined;
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
 
-  // 1. Try Vercel Serverless / Edge Function (/api/notion?path=...)
-  try {
-    const res = await fetch(`/api/notion?path=${encodeURIComponent(normalizedPath)}`, {
-      method: options.method,
-      headers,
-      body: bodyStr || null,
-    });
-    if (res.ok) {
-      const data = await res.json();
-      return { ok: true, status: res.status, data };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = await performNotionFetch(normalizedPath, options, headers, bodyStr);
+    if (result.status !== 429 || attempt === 1) {
+      return result;
     }
-    const errText = await res.text();
-    if (res.status !== 404 && res.status !== 405) {
-      return { ok: false, status: res.status, errorText: errText };
-    }
-  } catch {}
-
-  // 2. Try local server proxy (/api/notion/...)
-  try {
-    const res = await fetch(`/api/notion${normalizedPath}`, {
-      method: options.method,
-      headers,
-      body: bodyStr || null,
-    });
-    if (res.ok) {
-      const data = await res.json();
-      return { ok: true, status: res.status, data };
-    }
-    const errText = await res.text();
-    if (res.status !== 404 && res.status !== 405) {
-      return { ok: false, status: res.status, errorText: errText };
-    }
-  } catch {}
-
-  // 2. Direct Notion API
-  try {
-    const res = await fetch(`https://api.notion.com/v1${normalizedPath}`, {
-      method: options.method,
-      headers,
-      body: bodyStr || null,
-    });
-    if (res.ok) {
-      const data = await res.json();
-      return { ok: true, status: res.status, data };
-    }
-    const errText = await res.text();
-    return { ok: false, status: res.status, errorText: errText };
-  } catch {}
-
-  // 3. CORS Proxy Fallback #1
-  try {
-    const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(`https://api.notion.com/v1${normalizedPath}`)}`;
-    const res = await fetch(proxyUrl, {
-      method: options.method,
-      headers,
-      body: bodyStr || null,
-    });
-    if (res.ok) {
-      const data = await res.json();
-      return { ok: true, status: res.status, data };
-    }
-  } catch {}
-
-  // 4. CORS Proxy Fallback #2
-  try {
-    const target = `https://api.notion.com/v1${normalizedPath}`;
-    const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`;
-    const res = await fetch(proxyUrl, {
-      method: options.method,
-      headers,
-      body: bodyStr || null,
-    });
-    if (res.ok) {
-      const data = await res.json();
-      return { ok: true, status: res.status, data };
-    }
-    const errText = await res.text();
-    return { ok: false, status: res.status, errorText: errText };
-  } catch (err: any) {
-    return { ok: false, status: 500, errorText: err.message || String(err) };
+    await new Promise((r) => setTimeout(r, 2000));
   }
+
+  return performNotionFetch(normalizedPath, options, headers, bodyStr);
 }
 
 /**
@@ -1665,4 +1707,1080 @@ export async function fetchFundsLedgerFromNotion(
       createdTime: page.created_time || dateProp,
     };
   });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Amethyst Workspace (Nested Pages & Blocks) 2-Way Notion Sync               */
+/* -------------------------------------------------------------------------- */
+
+export interface AmethystChildPage {
+  id: string;
+  title: string;
+  emoji?: string;
+}
+
+export interface AmethystChildDatabase {
+  id: string;
+  title: string;
+}
+
+export interface AmethystBlock {
+  id: string;
+  type: string;
+  text: string;
+  checked?: boolean;
+  emoji?: string;
+  tableRows?: { id: string; cells: string[] }[];
+  children?: AmethystBlock[];
+}
+
+export interface AmethystDbColumn {
+  name: string;
+  type: string;
+  options?: string[];
+}
+
+export interface AmethystDatabaseData {
+  id: string;
+  title: string;
+  columns: AmethystDbColumn[];
+  rows: any[];
+}
+
+export interface AmethystPageContent {
+  pageId: string;
+  title: string;
+  emoji?: string;
+  childPages: AmethystChildPage[];
+  childDatabases: AmethystChildDatabase[];
+  blocks: AmethystBlock[];
+}
+
+function richTextToPlain(richText: any[]): string {
+  if (!Array.isArray(richText)) return "";
+  return richText.map((t) => t?.plain_text || t?.text?.content || "").join("");
+}
+
+export async function searchSharedNotionPages(
+  customConfig?: NotionConfig,
+): Promise<AmethystChildPage[]> {
+  const config = customConfig || getStoredNotionConfig();
+  if (!config.apiKey) return [];
+
+  const res = await callNotionApi("/search", {
+    method: "POST",
+    body: {
+      filter: { value: "page", property: "object" },
+      page_size: 50,
+    },
+    apiKey: config.apiKey,
+  });
+
+  if (!res.ok || !Array.isArray(res.data?.results)) return [];
+
+  return (res.data.results as any[]).map((page) => {
+    const props = page.properties || {};
+    const titleProp = Object.values(props).find((p: any) => p?.type === "title") as any;
+    const title = titleProp?.title ? richTextToPlain(titleProp.title).trim() : "Untitled";
+    const emoji = page.icon?.type === "emoji" ? page.icon.emoji : undefined;
+    return {
+      id: page.id,
+      title: title || "Untitled",
+      ...(emoji ? { emoji } : {}),
+    };
+  });
+}
+
+export async function fetchAmethystPageContent(
+  pageId: string,
+  customConfig?: NotionConfig,
+  opts?: { skipIcons?: boolean; skipBlockTree?: boolean; skipPageMeta?: boolean },
+): Promise<AmethystPageContent> {
+  const config = customConfig || getStoredNotionConfig();
+  let cleanedId = extractNotionDatabaseId(pageId);
+  if (!config.apiKey) {
+    throw new Error("Notion API Token is not configured. Add it in Settings.");
+  }
+  if (!cleanedId) {
+    throw new Error("Invalid Amethyst Page ID.");
+  }
+
+  let pageTitle = "AMETHYST";
+  let pageEmoji: string | undefined;
+
+  if (!opts?.skipPageMeta) {
+    // 1. Fetch page metadata (title & emoji)
+    let pageRes = await callNotionApi(`/pages/${cleanedId}`, {
+      method: "GET",
+      apiKey: config.apiKey,
+    });
+
+    // Auto-discover AMETHYST page via /search if the configured ID returns 404
+    if (!pageRes.ok && pageRes.status === 404) {
+      const shared = await searchSharedNotionPages(config);
+      const match =
+        shared.find((p) => p.title.trim().toLowerCase() === "amethyst") ||
+        shared.find((p) => p.title.trim().toLowerCase().includes("amethyst"));
+      if (match) {
+        cleanedId = match.id;
+        saveNotionConfig({ ...config, amethystPageId: match.id });
+        pageRes = await callNotionApi(`/pages/${cleanedId}`, {
+          method: "GET",
+          apiKey: config.apiKey,
+        });
+      }
+    }
+
+    if (pageRes.ok && pageRes.data) {
+      const props = pageRes.data.properties || {};
+      const titleProp = Object.values(props).find((p: any) => p?.type === "title") as any;
+      if (titleProp?.title) {
+        const t = richTextToPlain(titleProp.title).trim();
+        if (t) pageTitle = t;
+      }
+      if (pageRes.data.icon?.type === "emoji") {
+        pageEmoji = pageRes.data.icon.emoji;
+      }
+    }
+  }
+
+  // 2. Fetch all child blocks (with pagination)
+  const rawBlocks: any[] = [];
+  let startCursor: string | undefined;
+
+  while (true) {
+    const query = startCursor
+      ? `?page_size=100&start_cursor=${encodeURIComponent(startCursor)}`
+      : `?page_size=100`;
+    const res = await callNotionApi(`/blocks/${cleanedId}/children${query}`, {
+      method: "GET",
+      apiKey: config.apiKey,
+    });
+
+    if (!res.ok || !res.data?.results) {
+      throw new Error(
+        `Notion Amethyst Error (${res.status}): ${res.errorText || "Could not load page children"}`,
+      );
+    }
+
+    rawBlocks.push(...(res.data.results as any[]));
+    if (!res.data.has_more || !res.data.next_cursor) break;
+    startCursor = res.data.next_cursor;
+  }
+
+  const childPages: AmethystChildPage[] = [];
+  const childDatabases: AmethystChildDatabase[] = [];
+
+  const parseRawBlocks = async (
+    items: any[],
+    depth: number,
+  ): Promise<AmethystBlock[]> => {
+    const out: AmethystBlock[] = [];
+    for (const b of items) {
+      if (b.archived) continue;
+      if (b.type === "child_page") {
+        childPages.push({
+          id: b.id,
+          title: b.child_page?.title || "Untitled",
+        });
+        continue;
+      }
+      if (b.type === "child_database") {
+        childDatabases.push({
+          id: b.id,
+          title: b.child_database?.title || "Untitled Database",
+        });
+        continue;
+      }
+      if (b.type === "divider") {
+        out.push({ id: b.id, type: "divider", text: "" });
+        continue;
+      }
+      if (b.type === "table") {
+        try {
+          const tRes = await callNotionApi(`/blocks/${b.id}/children?page_size=100`, {
+            method: "GET",
+            apiKey: config.apiKey,
+          });
+          const tRows = Array.isArray(tRes.data?.results)
+            ? (tRes.data.results as any[])
+                .filter((r) => r.type === "table_row" && !r.archived)
+                .map((r) => ({
+                  id: r.id,
+                  cells: Array.isArray(r.table_row?.cells)
+                    ? r.table_row.cells.map((cell: any[]) => richTextToPlain(cell))
+                    : [],
+                }))
+            : [];
+          out.push({ id: b.id, type: "table", text: "", tableRows: tRows });
+        } catch {}
+        continue;
+      }
+
+      // Expand structural containers (column_list, column, synced_block) & nested blocks
+      let nestedChildren: AmethystBlock[] | undefined;
+      if (
+        !opts?.skipBlockTree &&
+        b.has_children &&
+        depth < 3 &&
+        [
+          "column_list",
+          "column",
+          "toggle",
+          "callout",
+          "synced_block",
+          "bulleted_list_item",
+          "numbered_list_item",
+          "to_do",
+          "quote",
+        ].includes(b.type)
+      ) {
+        try {
+          const cRes = await callNotionApi(`/blocks/${b.id}/children?page_size=100`, {
+            method: "GET",
+            apiKey: config.apiKey,
+          });
+          if (cRes.ok && Array.isArray(cRes.data?.results)) {
+            nestedChildren = await parseRawBlocks(cRes.data.results, depth + 1);
+          }
+        } catch {}
+      }
+
+      if (b.type === "column_list" || b.type === "column" || b.type === "synced_block") {
+        if (nestedChildren && nestedChildren.length > 0) {
+          out.push(...nestedChildren);
+        }
+        continue;
+      }
+
+      const payload = b[b.type];
+      if (payload && Array.isArray(payload.rich_text)) {
+        const text = richTextToPlain(payload.rich_text);
+        const emoji =
+          b.type === "callout" && payload.icon?.type === "emoji"
+            ? payload.icon.emoji
+            : undefined;
+        out.push({
+          id: b.id,
+          type: b.type,
+          text,
+          ...(b.type === "to_do" ? { checked: Boolean(payload.checked) } : {}),
+          ...(emoji ? { emoji } : {}),
+          ...(nestedChildren && nestedChildren.length > 0 ? { children: nestedChildren } : {}),
+        });
+      }
+    }
+    return out;
+  };
+
+  const blocks = await parseRawBlocks(rawBlocks, 0);
+
+  // Fetch emojis for child pages in parallel (skip during bulk finance sync to avoid rate limits)
+  if (!opts?.skipIcons) {
+    await Promise.all(
+      childPages.slice(0, 25).map(async (cp) => {
+        try {
+          const r = await callNotionApi(`/pages/${cp.id}`, {
+            method: "GET",
+            apiKey: config.apiKey,
+          });
+          if (r.ok && r.data?.icon?.type === "emoji") {
+            cp.emoji = r.data.icon.emoji;
+          }
+        } catch {}
+      }),
+    );
+  }
+
+  return {
+    pageId: cleanedId,
+    title: pageTitle,
+    ...(pageEmoji ? { emoji: pageEmoji } : {}),
+    childPages,
+    childDatabases,
+    blocks,
+  };
+}
+
+export async function createAmethystChildPage(
+  parentPageId: string,
+  title: string,
+  emoji?: string,
+): Promise<AmethystChildPage | null> {
+  const config = getStoredNotionConfig();
+  const cleanedParent = extractNotionDatabaseId(parentPageId);
+  if (!config.apiKey || !cleanedParent) return null;
+
+  const body: any = {
+    parent: { page_id: cleanedParent },
+    properties: {
+      title: {
+        title: [{ text: { content: title.trim() || "Untitled" } }],
+      },
+    },
+  };
+  if (emoji?.trim()) {
+    body.icon = { type: "emoji", emoji: emoji.trim() };
+  }
+
+  const res = await callNotionApi("/pages", {
+    method: "POST",
+    body,
+    apiKey: config.apiKey,
+  });
+
+  if (res.ok && res.data?.id) {
+    return {
+      id: res.data.id,
+      title: title.trim() || "Untitled",
+      ...(emoji?.trim() ? { emoji: emoji.trim() } : {}),
+    };
+  }
+  return null;
+}
+
+export async function renameAmethystPage(pageId: string, title: string): Promise<boolean> {
+  const config = getStoredNotionConfig();
+  const cleanedId = extractNotionDatabaseId(pageId);
+  if (!config.apiKey || !cleanedId) return false;
+
+  const res = await callNotionApi(`/pages/${cleanedId}`, {
+    method: "PATCH",
+    body: {
+      properties: {
+        title: {
+          title: [{ text: { content: title.trim() || "Untitled" } }],
+        },
+      },
+    },
+    apiKey: config.apiKey,
+  });
+  return res.ok;
+}
+
+export async function appendAmethystBlock(
+  parentPageId: string,
+  kind: "to_do" | "paragraph" | "bulleted_list_item" | "heading_2",
+  text: string,
+): Promise<AmethystBlock | null> {
+  const config = getStoredNotionConfig();
+  const cleanedId = extractNotionDatabaseId(parentPageId);
+  if (!config.apiKey || !cleanedId) return null;
+
+  const blockObj: any = {
+    object: "block",
+    type: kind,
+    [kind]: {
+      rich_text: [{ type: "text", text: { content: text } }],
+      ...(kind === "to_do" ? { checked: false } : {}),
+    },
+  };
+
+  const res = await callNotionApi(`/blocks/${cleanedId}/children`, {
+    method: "PATCH",
+    body: { children: [blockObj] },
+    apiKey: config.apiKey,
+  });
+
+  const created = res.data?.results?.[0];
+  if (res.ok && created?.id) {
+    return {
+      id: created.id,
+      type: kind,
+      text,
+      ...(kind === "to_do" ? { checked: false } : {}),
+    };
+  }
+  return null;
+}
+
+export async function toggleAmethystTodo(blockId: string, checked: boolean): Promise<boolean> {
+  const config = getStoredNotionConfig();
+  if (!config.apiKey || !blockId) return false;
+  const res = await callNotionApi(`/blocks/${blockId}`, {
+    method: "PATCH",
+    body: { to_do: { checked } },
+    apiKey: config.apiKey,
+  });
+  return res.ok;
+}
+
+export async function updateAmethystBlockText(
+  blockId: string,
+  type: string,
+  text: string,
+): Promise<boolean> {
+  const config = getStoredNotionConfig();
+  if (!config.apiKey || !blockId) return false;
+  const res = await callNotionApi(`/blocks/${blockId}`, {
+    method: "PATCH",
+    body: {
+      [type]: {
+        rich_text: [{ type: "text", text: { content: text } }],
+      },
+    },
+    apiKey: config.apiKey,
+  });
+  return res.ok;
+}
+
+export async function deleteAmethystItem(id: string, isPage: boolean): Promise<boolean> {
+  const config = getStoredNotionConfig();
+  if (!config.apiKey || !id) return false;
+  if (isPage) {
+    const res = await callNotionApi(`/pages/${id}`, {
+      method: "PATCH",
+      body: { archived: true },
+      apiKey: config.apiKey,
+    });
+    return res.ok;
+  }
+  const res = await callNotionApi(`/blocks/${id}`, {
+    method: "DELETE",
+    apiKey: config.apiKey,
+  });
+  return res.ok;
+}
+
+export async function updateAmethystTableRow(rowId: string, cells: string[]): Promise<boolean> {
+  const config = getStoredNotionConfig();
+  if (!config.apiKey || !rowId) return false;
+  const res = await callNotionApi(`/blocks/${rowId}`, {
+    method: "PATCH",
+    body: {
+      table_row: {
+        cells: cells.map((c) => [{ type: "text", text: { content: c } }]),
+      },
+    },
+    apiKey: config.apiKey,
+  });
+  return res.ok;
+}
+
+export async function fetchAmethystDatabase(
+  dbId: string,
+  customConfig?: NotionConfig,
+): Promise<AmethystDatabaseData> {
+  const config = customConfig || getStoredNotionConfig();
+  const cleanedId = extractNotionDatabaseId(dbId);
+  if (!config.apiKey || !cleanedId) {
+    throw new Error("Missing API key or Database ID");
+  }
+
+  const dbRes = await callNotionApi(`/databases/${cleanedId}`, {
+    method: "GET",
+    apiKey: config.apiKey,
+  });
+  if (!dbRes.ok || !dbRes.data) {
+    throw new Error(`Could not load database (${dbRes.status}): ${dbRes.errorText || ""}`);
+  }
+
+  const title = richTextToPlain(dbRes.data.title || []) || "Untitled Database";
+  const rawProps = dbRes.data.properties || {};
+
+  // Sort columns so title column is first, then alphabetical/natural order
+  const columns: AmethystDbColumn[] = Object.entries(rawProps)
+    .map(([name, prop]: [string, any]) => {
+      const type = prop?.type || "rich_text";
+      let options: string[] | undefined;
+      if (type === "select" && Array.isArray(prop.select?.options)) {
+        options = prop.select.options.map((o: any) => o.name).filter(Boolean);
+      } else if (type === "status" && Array.isArray(prop.status?.options)) {
+        options = prop.status.options.map((o: any) => o.name).filter(Boolean);
+      }
+      return { name, type, ...(options ? { options } : {}) };
+    })
+    .sort((a, b) => (a.type === "title" ? -1 : b.type === "title" ? 1 : 0));
+
+  const allRows: any[] = [];
+  let startCursor: string | undefined;
+  while (true) {
+    const qRes = await callNotionApi(`/databases/${cleanedId}/query`, {
+      method: "POST",
+      body: startCursor ? { page_size: 100, start_cursor: startCursor } : { page_size: 100 },
+      apiKey: config.apiKey,
+    });
+    if (!qRes.ok || !qRes.data?.results) break;
+    allRows.push(...(qRes.data.results as any[]));
+    if (!qRes.data.has_more || !qRes.data.next_cursor) break;
+    startCursor = qRes.data.next_cursor;
+  }
+
+  return {
+    id: cleanedId,
+    title,
+    columns,
+    rows: allRows,
+  };
+}
+
+export async function updateAmethystDatabaseCell(
+  rowId: string,
+  propName: string,
+  propType: string,
+  value: string | number | boolean,
+): Promise<boolean> {
+  const str = String(value ?? "");
+  let payload: any;
+
+  switch (propType) {
+    case "title":
+      payload = { title: [{ text: { content: str } }] };
+      break;
+    case "rich_text":
+      payload = { rich_text: [{ text: { content: str } }] };
+      break;
+    case "number": {
+      const n = str.trim() === "" ? null : Number(str);
+      payload = { number: n !== null && !isNaN(n) ? n : null };
+      break;
+    }
+    case "select":
+      payload = { select: str ? { name: str } : null };
+      break;
+    case "status":
+      payload = { status: str ? { name: str } : null };
+      break;
+    case "checkbox":
+      payload = { checkbox: Boolean(value) };
+      break;
+    case "date":
+      payload = { date: str ? { start: str } : null };
+      break;
+    case "url":
+      payload = { url: str || null };
+      break;
+    case "email":
+      payload = { email: str || null };
+      break;
+    case "phone_number":
+      payload = { phone_number: str || null };
+      break;
+    default:
+      return false;
+  }
+
+  return updateNotionPageProperties(rowId, { [propName]: payload });
+}
+
+export async function createAmethystDatabaseRow(
+  dbId: string,
+  titlePropName: string,
+): Promise<any | null> {
+  const config = getStoredNotionConfig();
+  const cleanedId = extractNotionDatabaseId(dbId);
+  if (!config.apiKey || !cleanedId) return null;
+
+  const res = await callNotionApi("/pages", {
+    method: "POST",
+    body: {
+      parent: { database_id: cleanedId },
+      properties: {
+        [titlePropName]: { title: [{ text: { content: "New Item" } }] },
+      },
+    },
+    apiKey: config.apiKey,
+  });
+
+  return res.ok && res.data?.id ? res.data : null;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Amethyst Monthly Revenue & Expenses Aggregator (for /analytics/revenue)    */
+/* -------------------------------------------------------------------------- */
+
+export interface AmethystFinanceItem {
+  id: string;
+  month: string;
+  title: string;
+  kind: "revenue" | "expense";
+  amount: number;
+  source: string;
+  category: string;
+  date: string;
+}
+
+export interface AmethystRawTable {
+  id: string;
+  title: string;
+  kind: "revenue" | "expense";
+  columns: string[];
+  rows: { id: string; cells: Record<string, string> }[];
+  total: number;
+}
+
+export interface AmethystMonthSummary {
+  month: string;
+  revenue: number;
+  expenses: number;
+  net: number;
+  count: number;
+  tables: AmethystRawTable[];
+}
+
+export interface AmethystFinanceSummary {
+  months: AmethystMonthSummary[];
+  items: AmethystFinanceItem[];
+  totalRevenue: number;
+  totalExpenses: number;
+  netProfit: number;
+  lastSynced: string;
+}
+
+const STORAGE_KEY_AMETHYST_FINANCE = "pulse_amethyst_finance_v1";
+
+export function getStoredAmethystFinance(): AmethystFinanceSummary | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_AMETHYST_FINANCE);
+    return raw ? (JSON.parse(raw) as AmethystFinanceSummary) : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseMonthOrder(label: string): number {
+  const parsed = Date.parse(`1 ${label}`);
+  return isNaN(parsed) ? 0 : parsed;
+}
+
+function parseMoneyValue(raw: string): number | null {
+  if (!raw) return null;
+  const cleaned = raw.replace(/[^0-9.-]/g, "");
+  if (!cleaned || cleaned === "-" || cleaned === ".") return null;
+  const n = parseFloat(cleaned);
+  return isNaN(n) ? null : n;
+}
+
+const MONEY_COL_KEYWORDS = [
+  "amount",
+  "price",
+  "cost",
+  "expense",
+  "revenue",
+  "income",
+  "earning",
+  "total",
+  "value",
+  "fee",
+  "paid",
+  "payout",
+  "budget",
+  "charge",
+  "salary",
+  "rupee",
+  "inr",
+  "usd",
+  "₹",
+  "$",
+];
+
+function readPropNumeric(p: any): number | null {
+  if (!p) return null;
+  if (p.type === "number" && p.number !== null && p.number !== undefined) {
+    return Number(p.number);
+  }
+  if (p.type === "formula") {
+    if (p.formula?.number !== null && p.formula?.number !== undefined) {
+      return Number(p.formula.number);
+    }
+    if (p.formula?.string) {
+      return parseMoneyValue(p.formula.string);
+    }
+  }
+  if (p.type === "rich_text" && Array.isArray(p.rich_text)) {
+    return parseMoneyValue(richTextToPlain(p.rich_text));
+  }
+  if (p.type === "rollup" && p.rollup?.number !== null && p.rollup?.number !== undefined) {
+    return Number(p.rollup.number);
+  }
+  return null;
+}
+
+function formatAnyNotionProp(p: any): string {
+  if (!p) return "";
+  switch (p.type) {
+    case "title":
+      return richTextToPlain(p.title || []);
+    case "rich_text":
+      return richTextToPlain(p.rich_text || []);
+    case "number":
+      return p.number !== null && p.number !== undefined ? String(p.number) : "";
+    case "select":
+      return p.select?.name || "";
+    case "multi_select":
+      return Array.isArray(p.multi_select) ? p.multi_select.map((s: any) => s.name).join(", ") : "";
+    case "status":
+      return p.status?.name || "";
+    case "checkbox":
+      return p.checkbox ? "Yes" : "No";
+    case "date":
+      return p.date?.start || "";
+    case "url":
+      return p.url || "";
+    case "email":
+      return p.email || "";
+    case "phone_number":
+      return p.phone_number || "";
+    case "formula":
+      if (p.formula?.number !== null && p.formula?.number !== undefined)
+        return String(p.formula.number);
+      if (p.formula?.string) return p.formula.string;
+      if (p.formula?.boolean !== undefined) return p.formula.boolean ? "Yes" : "No";
+      return "";
+    case "rollup":
+      if (p.rollup?.number !== null && p.rollup?.number !== undefined)
+        return String(p.rollup.number);
+      return "";
+    case "people":
+      return Array.isArray(p.people) ? p.people.map((u: any) => u.name || "").join(", ") : "";
+    default:
+      return "";
+  }
+}
+
+function extractMoneyFromProps(props: Record<string, any>, kind: "revenue" | "expense"): number {
+  if (!props) return 0;
+  const keys = Object.keys(props);
+  const skip = new Set(["#", "no.", "no", "index", "rank", "qty", "quantity", "count"]);
+
+  // Priority tiers: Total Revenue / Total Expense first -> Total -> specific money keywords
+  const priorityGroups: string[][] =
+    kind === "revenue"
+      ? [
+          ["total revenue", "total income", "net revenue", "gross revenue", "total earned"],
+          ["total"],
+          ["revenue", "income", "amount", "earning", "paid", "value", "fee", "price"],
+        ]
+      : [
+          ["total expense", "total expenses", "total cost", "total spent", "total spend"],
+          ["total"],
+          ["expense", "cost", "amount", "spent", "spend", "payout", "paid", "fee", "price"],
+        ];
+
+  for (const group of priorityGroups) {
+    for (const kw of group) {
+      const matchedKey = keys.find((k) => {
+        const lower = k.trim().toLowerCase();
+        if (skip.has(lower)) return false;
+        return lower === kw || lower.includes(kw);
+      });
+      if (matchedKey) {
+        const val = readPropNumeric(props[matchedKey]);
+        if (val !== null) return val;
+      }
+    }
+  }
+
+  // Fallback: first number column that is NOT an index/count column
+  for (const key of keys) {
+    const lower = key.trim().toLowerCase();
+    if (skip.has(lower)) continue;
+    const val = readPropNumeric(props[key]);
+    if (val !== null) return val;
+  }
+  return 0;
+}
+
+let inFlightFinanceSync: Promise<AmethystFinanceSummary> | null = null;
+
+export async function syncAmethystFinanceSummary(
+  customConfig?: NotionConfig,
+  onProgress?: (msg: string) => void,
+): Promise<AmethystFinanceSummary> {
+  if (inFlightFinanceSync) return inFlightFinanceSync;
+  inFlightFinanceSync = runAmethystFinanceSync(customConfig, onProgress).finally(() => {
+    inFlightFinanceSync = null;
+  });
+  return inFlightFinanceSync;
+}
+
+async function runAmethystFinanceSync(
+  customConfig?: NotionConfig,
+  onProgress?: (msg: string) => void,
+): Promise<AmethystFinanceSummary> {
+  const config = customConfig || getStoredNotionConfig();
+  const rootId = config.amethystPageId || DEFAULT_AMETHYST_PAGE_ID;
+  const root = await fetchAmethystPageContent(rootId, config, {
+    skipIcons: true,
+    skipBlockTree: true,
+  });
+
+  const items: AmethystFinanceItem[] = [];
+  const monthMap = new Map<string, AmethystMonthSummary>();
+
+  const ensureMonth = (m: string) => {
+    if (!monthMap.has(m)) {
+      monthMap.set(m, { month: m, revenue: 0, expenses: 0, net: 0, count: 0, tables: [] });
+    }
+    return monthMap.get(m)!;
+  };
+
+  const classifyKind = (label: string): "revenue" | "expense" | null => {
+    const l = label.toLowerCase();
+    if (l.includes("expense") || l.includes("cost") || l.includes("spend") || l.includes("payout")) {
+      return "expense";
+    }
+    if (l.includes("revenue") || l.includes("income") || l.includes("earning") || l.includes("sales")) {
+      return "revenue";
+    }
+    return null;
+  };
+
+  const processDatabase = async (
+    dbId: string,
+    forcedKind: "revenue" | "expense" | null,
+    monthName: string,
+    summary: AmethystMonthSummary,
+  ) => {
+    const db = await fetchAmethystDatabase(dbId, config);
+    const dbKind = forcedKind || classifyKind(db.title);
+    if (!dbKind) return; // Strictly only process Revenue and Expense databases
+
+    const colNames = db.columns.map((c) => c.name);
+    const rawTableRows: { id: string; cells: Record<string, string> }[] = [];
+    let tableTotal = 0;
+
+    for (const row of db.rows) {
+      const props = row.properties || {};
+      const title =
+        extractPropText(props, [
+          "Artist / Service Name",
+          "Artist/Service Name",
+          "Artist Service Name",
+          "Service Name",
+          "Artist",
+          "Client",
+          "Name",
+          "Title",
+          "Item",
+          "Description",
+        ]) || "Item";
+
+      const rawAmt = extractMoneyFromProps(props, dbKind);
+      const category =
+        extractPropText(props, ["Category", "Service", "Tag", "Status", "Type"]) || db.title;
+      const date =
+        props["Date"]?.date?.start ||
+        (row.created_time ? String(row.created_time).slice(0, 10) : "");
+
+      const absAmount = Math.abs(rawAmt);
+      tableTotal += absAmount;
+      if (dbKind === "expense") {
+        summary.expenses += absAmount;
+      } else {
+        summary.revenue += absAmount;
+      }
+      summary.count += 1;
+
+      const cells: Record<string, string> = {};
+      for (const colName of colNames) {
+        cells[colName] = formatAnyNotionProp(props[colName]);
+      }
+      rawTableRows.push({ id: row.id, cells });
+
+      items.push({
+        id: row.id,
+        month: monthName,
+        title,
+        kind: dbKind,
+        amount: absAmount,
+        source: db.title,
+        category,
+        date,
+      });
+    }
+
+    summary.tables.push({
+      id: db.id,
+      title: db.title,
+      kind: dbKind,
+      columns: colNames,
+      rows: rawTableRows,
+      total: tableTotal,
+    });
+  };
+
+  const processPageAsKind = async (
+    pageId: string,
+    pageTitle: string,
+    forcedKind: "revenue" | "expense",
+    monthName: string,
+    summary: AmethystMonthSummary,
+    seenDb: Set<string>,
+  ) => {
+    const pageContent = await fetchAmethystPageContent(pageId, config, {
+      skipIcons: true,
+      skipPageMeta: true,
+    });
+
+    // 1. Any child databases inside Revenue / Expense page
+    for (const dbRef of pageContent.childDatabases) {
+      if (seenDb.has(dbRef.id)) continue;
+      seenDb.add(dbRef.id);
+      await processDatabase(dbRef.id, forcedKind, monthName, summary).catch(() => {});
+    }
+
+    // 2. Any simple Notion tables inside Revenue / Expense page
+    for (const block of pageContent.blocks) {
+      if (block.type === "table" && block.tableRows && block.tableRows.length > 1) {
+        const rawHeaders = block.tableRows[0]!.cells.map((h) => h.trim() || "Col");
+        const headersLower = rawHeaders.map((h) => h.toLowerCase());
+        const totalIdx = headersLower.findIndex((h) => h.includes("total"));
+        const amtIdx =
+          totalIdx >= 0
+            ? totalIdx
+            : headersLower.findIndex((h) => MONEY_COL_KEYWORDS.some((kw) => h.includes(kw)));
+        const titleIdx = headersLower.findIndex(
+          (h, i) =>
+            i !== amtIdx &&
+            (h.includes("name") ||
+              h.includes("artist") ||
+              h.includes("service") ||
+              h.includes("client") ||
+              h.includes("item")),
+        );
+
+        const rawTableRows: { id: string; cells: Record<string, string> }[] = [];
+        let tableTotal = 0;
+
+        for (const r of block.tableRows.slice(1)) {
+          const title = (titleIdx >= 0 ? r.cells[titleIdx] : r.cells[0])?.trim() || "Item";
+          const amtText = amtIdx >= 0 ? r.cells[amtIdx] || "" : r.cells[r.cells.length - 1] || "";
+          const parsed = parseMoneyValue(amtText);
+          const absAmount = parsed !== null ? Math.abs(parsed) : 0;
+          tableTotal += absAmount;
+          if (forcedKind === "expense") summary.expenses += absAmount;
+          else summary.revenue += absAmount;
+          summary.count += 1;
+
+          const cells: Record<string, string> = {};
+          rawHeaders.forEach((h, idx) => {
+            cells[h] = r.cells[idx] ?? "";
+          });
+          rawTableRows.push({ id: r.id, cells });
+
+          items.push({
+            id: r.id,
+            month: monthName,
+            title,
+            kind: forcedKind,
+            amount: absAmount,
+            source: pageTitle,
+            category: pageTitle,
+            date: "",
+          });
+        }
+
+        summary.tables.push({
+          id: block.id,
+          title: pageTitle,
+          kind: forcedKind,
+          columns: rawHeaders,
+          rows: rawTableRows,
+          total: tableTotal,
+        });
+      }
+    }
+
+    // 3. Recurse into any nested subpages inside Revenue / Expense
+    for (const sub of pageContent.childPages) {
+      await processPageAsKind(sub.id, sub.title, forcedKind, monthName, summary, seenDb).catch(
+        () => {},
+      );
+    }
+  };
+
+  // Process each Month page sequentially with gentle pacing to stay well under Notion's 3 req/s limit
+  for (let i = 0; i < root.childPages.length; i++) {
+    const monthPage = root.childPages[i]!;
+    const monthName = monthPage.title;
+    onProgress?.(`Syncing ${monthName} (${i + 1}/${root.childPages.length})...`);
+    const summary = ensureMonth(monthName);
+    const seenDb = new Set<string>();
+
+    try {
+      const monthContent = await fetchAmethystPageContent(monthPage.id, config, {
+        skipIcons: true,
+        skipBlockTree: true,
+        skipPageMeta: true,
+      });
+
+      // Check direct Revenue / Expense databases at month level
+      for (const dbRef of monthContent.childDatabases) {
+        const kind = classifyKind(dbRef.title);
+        if (kind && !seenDb.has(dbRef.id)) {
+          seenDb.add(dbRef.id);
+          await processDatabase(dbRef.id, kind, monthName, summary).catch(() => {});
+        }
+      }
+
+      // Check direct Revenue / Expense pages at month level
+      for (const cp of monthContent.childPages) {
+        const directKind = classifyKind(cp.title);
+        if (directKind) {
+          await processPageAsKind(cp.id, cp.title, directKind, monthName, summary, seenDb).catch(
+            () => {},
+          );
+          continue;
+        }
+
+        // Check inside "Finance" folder
+        if (cp.title.toLowerCase().includes("finance")) {
+          try {
+            const fContent = await fetchAmethystPageContent(cp.id, config, {
+              skipIcons: true,
+              skipBlockTree: true,
+              skipPageMeta: true,
+            });
+            for (const dbRef of fContent.childDatabases) {
+              const k = classifyKind(dbRef.title);
+              if (k && !seenDb.has(dbRef.id)) {
+                seenDb.add(dbRef.id);
+                await processDatabase(dbRef.id, k, monthName, summary).catch(() => {});
+              }
+            }
+            for (const sub of fContent.childPages) {
+              const subKind = classifyKind(sub.title);
+              if (subKind) {
+                await processPageAsKind(
+                  sub.id,
+                  sub.title,
+                  subKind,
+                  monthName,
+                  summary,
+                  seenDb,
+                ).catch(() => {});
+              }
+            }
+          } catch {}
+        }
+      }
+    } catch {}
+
+    summary.net = summary.revenue - summary.expenses;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+
+  const months = Array.from(monthMap.values()).sort(
+    (a, b) => parseMonthOrder(a.month) - parseMonthOrder(b.month),
+  );
+
+  const totalRevenue = months.reduce((s, m) => s + m.revenue, 0);
+  const totalExpenses = months.reduce((s, m) => s + m.expenses, 0);
+
+  const result: AmethystFinanceSummary = {
+    months,
+    items,
+    totalRevenue,
+    totalExpenses,
+    netProfit: totalRevenue - totalExpenses,
+    lastSynced: new Date().toISOString(),
+  };
+
+  if (typeof window !== "undefined") {
+    localStorage.setItem(STORAGE_KEY_AMETHYST_FINANCE, JSON.stringify(result));
+  }
+
+  return result;
 }
